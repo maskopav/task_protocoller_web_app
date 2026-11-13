@@ -17,7 +17,7 @@ The rest covers first-time setup, resetting the database and troubleshooting.
 | Database | MariaDB 11.8 (local), database `task_protocoller`, DB user `taskprot@localhost` |
 | Config | `/opt/task-protocoller/backend/.env` (mode 600, owner `taskprot`) |
 | Logs | `journalctl -u task-protocoller`, app log `/opt/task-protocoller/backend/logs/system_log.txt` |
-| Test logins | `master@test.com` / `1234`, `admin@test.com` / `1234` (from `backend/scripts/seed/artificial_data.sql`) |
+| Logins | The seed (`backend/scripts/seed/artificial_data.sql`) creates `master@test.com` / `1234` and `admin@test.com` / `1234`. share_web is clinic-facing through malenia, so the master password there is **not** the seed's and is not written anywhere in this repo (see [Master password](#master-password)). |
 
 Ports 10000 and 10001 are forwarded by the VM, not by the container. Nothing
 else is reachable from outside.
@@ -103,15 +103,37 @@ above (or the matching name). Never rsync *to* a path that contains `DATA_PATH`,
 `chown -R` or `rm -r` over it by accident (the step-4 `chown -R` covers `/opt/task-protocoller`,
 which is only safe if `DATA_PATH` is outside it or already owned by `taskprot`).
 
+## Master password
+
+share_web is reachable from the internet through malenia, so the seed's `master@test.com` / `1234`
+must not work there. The real password is not written anywhere in this repo. To set or reset it
+without the real password touching a shell or file:
+
+1. Make a hash of a random **temporary** password: `node backend/hash_gen.js '<temporary>'`.
+2. On share_web, `mariadb task_protocoller`, then:
+   `UPDATE users SET password_hash = '<hash>', must_change_password = 1, token_version = token_version + 1 WHERE role_id = 1 AND email = 'master@test.com';`
+   (`token_version + 1` logs out every existing master session.)
+3. Log in with the temporary password. The "set your password" screen asks for the real one.
+
+Repeat after every DB recreate: `runInit.js` re-seeds `1234`. The Verify block checks that `1234`
+is refused.
+
 ## Verify
+
+The master login comes from the environment (`export SHARE_MASTER_PW=…`, and `SHARE_MASTER_EMAIL`
+if it is not `master@test.com`); never write it into a file or onto a command line.
 
 ```bash
 B=http://192.168.122.183:10001
 curl -s -o /dev/null -w "index %{http_code}\n" $B/
-TOKEN=$(curl -s -X POST $B/api/auth/admin/login -H "Origin: $B" -H 'content-type: application/json' \
-  -d '{"email":"master@test.com","password":"1234"}' | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
+TOKEN=$(python3 -c 'import json,os;print(json.dumps({"email":os.environ.get("SHARE_MASTER_EMAIL","master@test.com"),"password":os.environ["SHARE_MASTER_PW"]}))' \
+  | curl -s -X POST $B/api/auth/admin/login -H "Origin: $B" -H 'content-type: application/json' --data-binary @- \
+  | python3 -c 'import sys,json;print(json.load(sys.stdin)["token"])')
 curl -s -H "Authorization: Bearer $TOKEN" $B/api/projects | python3 -c 'import sys,json;print(len(json.load(sys.stdin)),"studies")'
 curl -s -o /dev/null -w "site-config %{http_code}\n" $B/api/site-config/paris000paris000paris000paris000
+# Expected 401: the seed's master password is refused on share_web.
+curl -s -o /dev/null -w "default-password login %{http_code}\n" -X POST $B/api/auth/admin/login \
+  -H "Origin: $B" -H 'content-type: application/json' -d '{"email":"master@test.com","password":"1234"}'
 # Security regressions. Expected: 401, then 400.
 curl -s -o /dev/null -w "setup-profile w/o auth %{http_code}\n" -X POST $B/api/auth/setup-profile \
   -H "Origin: $B" -H 'content-type: application/json' -d '{"userId":1,"password":"x1234567"}'
