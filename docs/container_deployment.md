@@ -111,7 +111,9 @@ without the real password touching a shell or file:
 
 1. Make a hash of a random **temporary** password: `node backend/hash_gen.js '<temporary>'`.
 2. On share_web, `mariadb task_protocoller`, then:
-   `UPDATE users SET password_hash = '<hash>', must_change_password = 1, token_version = token_version + 1 WHERE role_id = 1 AND email = 'master@test.com';`
+   `UPDATE users SET password_hash = '<hash>', must_change_password = 1, token_version = token_version + 1 WHERE role_id = 1 AND email = '<master email>';`
+   On share_web the master's email is a real mailbox (not the seed's), so "Forgot password" also works.
+   After a DB recreate, set it again in the same statement (`email = '<real address>'`).
    (`token_version + 1` logs out every existing master session.)
 3. Log in with the temporary password. The "set your password" screen asks for the real one.
 
@@ -132,8 +134,9 @@ TOKEN=$(python3 -c 'import json,os;print(json.dumps({"email":os.environ.get("SHA
 curl -s -H "Authorization: Bearer $TOKEN" $B/api/projects | python3 -c 'import sys,json;print(len(json.load(sys.stdin)),"studies")'
 curl -s -o /dev/null -w "site-config %{http_code}\n" $B/api/site-config/paris000paris000paris000paris000
 # Expected 401: the seed's master password is refused on share_web.
-curl -s -o /dev/null -w "default-password login %{http_code}\n" -X POST $B/api/auth/admin/login \
-  -H "Origin: $B" -H 'content-type: application/json' -d '{"email":"master@test.com","password":"1234"}'
+python3 -c 'import json,os;print(json.dumps({"email":os.environ.get("SHARE_MASTER_EMAIL","master@test.com"),"password":"1234"}))' \
+  | curl -s -o /dev/null -w "default-password login %{http_code}\n" -X POST $B/api/auth/admin/login \
+    -H "Origin: $B" -H 'content-type: application/json' --data-binary @-
 # Security regressions. Expected: 401, then 400.
 curl -s -o /dev/null -w "setup-profile w/o auth %{http_code}\n" -X POST $B/api/auth/setup-profile \
   -H "Origin: $B" -H 'content-type: application/json' -d '{"userId":1,"password":"x1234567"}'
