@@ -59,7 +59,8 @@ export default function VisionTaskWrapper({ task, onNextTask, onLogEvent, audioG
   };
 
   useEffect(() => {
-    logVision("vision_step", { step });
+    // maxDuration (s, null = no limit) tells whether the time-limit popup could appear at all.
+    logVision("vision_step", { step, maxDuration: Number(task?.params?.maxDuration) || null });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step]);
 

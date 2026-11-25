@@ -141,12 +141,17 @@ export default function D15Test({ task, onNextTask, audioPlayer, onStopAudio, on
     if (!maxDuration || !startTime) return;
 
     timeoutRef.current = setTimeout(async () => {
+      onLogEvent?.("vision_dialog_shown", { dialog: "timeout" });
       const shouldSkip = await confirm({
         title:       t("d15colour.timeoutTitle"),
         message:     t("d15colour.timeoutText"),
         confirmText: t("d15colour.timeoutSubmit"),
         cancelText:  t("d15colour.timeoutContinue"),
         infoOnly: false,
+      });
+      onLogEvent?.("vision_dialog_dismissed", {
+        dialog: "timeout",
+        choice: shouldSkip ? "submit" : "keep_going",
       });
 
       if (shouldSkip) {

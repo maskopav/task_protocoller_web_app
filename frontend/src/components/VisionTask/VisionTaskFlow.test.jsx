@@ -145,6 +145,7 @@ describe("D-15 two-task flow (saturated+demo → desaturated)", () => {
     ]));
     expect(onLog.mock.calls[0][1]).toEqual(expect.objectContaining({
       version: "saturated", viewport: expect.any(String),
+      maxDuration: null, // no time limit configured
     }));
 
     // 6. Second vision task (key changes → fresh wrapper), skips checklist + trial
@@ -197,6 +198,34 @@ describe("D-15 two-task flow (saturated+demo → desaturated)", () => {
     expect(q(t.container, ".d15-hint")).toBeTruthy();
     expect(onLog).toHaveBeenCalledWith("d15_next_blocked",
       expect.objectContaining({ filledSlots: 2, totalSlots: 16 }));
+    t.unmount();
+  });
+
+  it.each([
+    ["submit", ".btn-confirm"],
+    ["keep_going", ".btn-cancel"],
+  ])("time-limit popup: logs that it was shown and what was clicked (%s)", async (choice, button) => {
+    const onLog = vi.fn();
+    const onNext = vi.fn();
+    const t = render(
+      <VisionTaskWrapper task={{ params: { version: "desaturated", maxDuration: 0.1 } }} onNextTask={onNext}
+        onLogEvent={onLog} audioGuideEnabled={false} isFirstVisionTask={false} hasMoreVisionTasks={false} />
+    );
+    const dialogLogs = () => onLog.mock.calls.filter(([a]) => a.startsWith("vision_dialog"));
+    const shown = ["vision_dialog_shown",
+      expect.objectContaining({ version: "desaturated", step: "test", dialog: "timeout" })];
+
+    expect(onLog).toHaveBeenCalledWith("vision_step", expect.objectContaining({ maxDuration: 0.1 }));
+    await vi.waitFor(() => expect(q(t.container, `.confirm-dialog ${button}`)).toBeTruthy());
+    expect(dialogLogs()).toEqual([shown]); // logged when it appears, before any answer
+
+    await click(q(t.container, `.confirm-dialog ${button}`));
+    expect(dialogLogs()).toEqual([shown, ["vision_dialog_dismissed",
+      expect.objectContaining({ version: "desaturated", step: "test", dialog: "timeout", choice })]]);
+
+    // Logging must not change what the buttons do.
+    expect(onNext.mock.calls.map(([r]) => r.completionStatus)).toEqual(choice === "submit" ? ["timed_out"] : []);
+    expect(q(t.container, ".confirm-dialog")).toBeFalsy();
     t.unmount();
   });
 
