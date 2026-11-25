@@ -6,7 +6,7 @@
 export const STATUS_META = {
   created: {
     label: "Not Started",
-    hint: "Assigned, but the participant hasn't opened the protocol yet.",
+    hint: "Assigned, but the participant hasn't started yet. Opening the link without clicking anything doesn't count as started.",
     dot: "#9ca3af",
     bg: "#f3f4f6",
     text: "#4b5563",

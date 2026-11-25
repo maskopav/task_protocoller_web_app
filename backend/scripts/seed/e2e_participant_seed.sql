@@ -52,9 +52,13 @@ INSERT INTO protocol_tasks (protocol_id, task_id, task_order, params) VALUES
 -- --------------------------
 -- 4) Participant
 -- --------------------------
+-- Participant 2 has its own session for frontend/e2e/mic-check-snr.spec.ts, so
+-- that spec doesn't change participant-flow.spec.ts's session (same protocol:
+-- consent -> mic check).
 INSERT INTO participants (id, external_id, full_name, creation_source)
 VALUES
-  (1, 'e2e-participant-001', 'E2E Test Participant', 'admin');
+  (1, 'e2e-participant-001', 'E2E Test Participant', 'admin'),
+  (2, 'e2e-participant-002', 'E2E Mic Check Participant', 'admin');
 
 -- --------------------------
 -- 5) project_protocols — links protocol 1 to project 1 (from artificial_data.sql)
@@ -69,6 +73,7 @@ VALUES
 INSERT INTO participant_protocols
   (id, participant_id, project_protocol_id, access_token, start_date, is_active)
 VALUES
-  (1, 1, 1, 'e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2', UTC_TIMESTAMP(), 1);
+  (1, 1, 1, 'e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2', UTC_TIMESTAMP(), 1),
+  (2, 2, 1, 'e2e3e2e3e2e3e2e3e2e3e2e3e2e3e2e3', UTC_TIMESTAMP(), 1);
 
 SET FOREIGN_KEY_CHECKS = 1;

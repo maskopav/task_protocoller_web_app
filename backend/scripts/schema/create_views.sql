@@ -389,7 +389,9 @@ SELECT
     lang.code AS protocol_language_code,
 
     -- 2. Timestamps
-    CAST(REPLACE(REPLACE(JSON_VALUE(s.progress, '$[0].timestamp'), 'T', ' '), 'Z', '') AS DATETIME(3)) AS session_started_at,
+    -- The first click, not the moment the link was opened (see the `activity`
+    -- join below for what counts as started).
+    activity.started_at AS session_started_at,
     s.last_activity_at AS session_last_activity_at,
     s.completed_at AS session_completed_at,
 
@@ -415,19 +417,19 @@ SELECT
     contacts.call_3_at,
     contacts.call_3_notes,
 
-    -- 3. Total Duration
-    TIMESTAMPDIFF(
-        SECOND,
-        CAST(REPLACE(REPLACE(JSON_VALUE(s.progress, '$[0].timestamp'), 'T', ' '), 'Z', '') AS DATETIME(3)),
-        s.last_activity_at
-    ) AS total_duration_seconds,
+    -- 3. Active duration — time actually spent in the protocol, breaks left
+    -- out (see the `activity` join below for what counts as a break).
+    activity.active_seconds AS active_duration_seconds,
 
-    -- 4. JSON Flags
-    IF(s.progress LIKE '%"resumed"%', TRUE, FALSE) AS was_resumed,
+    -- 4. Flags
+    -- Left after starting and came back before finishing (see the `activity`
+    -- join below). A quick page reload is not a return.
+    COALESCE(activity.was_resumed, FALSE) AS was_resumed,
     IF(s.progress LIKE '%"language_switched"%', TRUE, FALSE) AS language_switched,
 
     -- 5. Participant lifecycle status shown in the admin Fieldwork table:
-    --      created     -> assigned, participant never opened the protocol (no session row)
+    --      created     -> assigned, never started: never opened the link (session_id is
+    --                     NULL), or opened it without clicking anything (session_id is set)
     --      in_progress -> started, can still resume within the return window
     --      incomplete  -> started, window expired -> would restart from the beginning
     --      finished    -> completed successfully
@@ -436,15 +438,15 @@ SELECT
     -- init/migration script (see syncViewConstants.js) — change the constant,
     -- not this literal, then re-run `npm run db:views`.
     CASE
-        WHEN s.id IS NULL THEN 'created'
         WHEN s.completed = 1 THEN 'finished'
+        WHEN activity.session_id IS NULL THEN 'created'
         WHEN s.last_activity_at >= (UTC_TIMESTAMP() - INTERVAL 72 HOUR) THEN 'in_progress'
         ELSE 'incomplete'
     END AS protocol_status,
 
     s.completed AS is_finished_flag,
 
-    -- 6. Current Task Name
+    -- 6. Current Task Name (NULL until started)
     -- If completed, return NULL -- except for the follow-up booking step,
     -- which deliberately marks the session `completed` the instant it opens
     -- (see BookingStep.jsx: booking-service's eligibility gate requires
@@ -455,7 +457,7 @@ SELECT
     -- opened the booking step" -- getProjectFieldwork (projectController.js)
     -- re-nulls this once it has booking-service's status and can see the
     -- reservation is actually resolved (booked/cancelled).
-    IF(s.id IS NULL, NULL,
+    IF(activity.session_id IS NULL, NULL,
         IF(s.completed = 1 AND NOT (
                 p.enable_followup_booking = 1
                 AND JSON_VALUE(s.progress, CONCAT('$[', JSON_LENGTH(s.progress) - 1, '].taskName')) = 'followup_booking'
@@ -491,15 +493,15 @@ SELECT
     -- `steps.total_steps` (also repeat-aware, see that join's comment).
     -- NULL for 'created' (nothing to show yet); pinned to 100 once finished.
     CASE
-        WHEN s.id IS NULL THEN NULL
         WHEN s.completed = 1 THEN 100
+        WHEN activity.session_id IS NULL THEN NULL
         WHEN COALESCE(steps.total_steps, 0) <= 0 THEN NULL
         ELSE LEAST(100, ROUND(COALESCE(completed.steps, 0) / steps.total_steps * 100))
     END AS completion_percent,
 
     -- 9. Resume deadline — the exact moment an 'in_progress' session flips to
     -- 'incomplete' (last activity + the same resume window used above).
-    IF(s.id IS NULL, NULL, DATE_ADD(s.last_activity_at, INTERVAL 72 HOUR)) AS resumable_until,
+    IF(activity.session_id IS NULL, NULL, DATE_ADD(s.last_activity_at, INTERVAL 72 HOUR)) AS resumable_until,
 
     -- 10. Contact consent — answer to the `contactConsent` questionnaire
     -- (see the `consent` join below): 'yes' when the participant picked the
@@ -520,20 +522,122 @@ JOIN project_protocols proj_p ON pp.project_protocol_id = proj_p.id
 JOIN protocols p ON proj_p.protocol_id = p.id
 JOIN languages lang ON p.language_id = lang.id
 
--- LEFT JOIN: a participant who was assigned a protocol but never opened it
--- has no row in `sessions` at all, and must still show up (as 'created').
+-- What the participant did in their latest STARTED session, from its
+-- `progress` events. No row if they never started one.
 --
--- Only the LATEST session per assignment: initSession
+-- Started = the first event that isn't logged by itself when a page opens
+-- (`is_click` below). Opening the link and leaving again without clicking
+-- anything doesn't start the protocol, and coming back after that is not a
+-- return (was_resumed).
+--
+-- active_seconds: the sum of the gaps between consecutive events, leaving out
+--   * gaps with no event at all for longer than AWAY_GAP_MINUTES (went_away)
+--   * gaps longer than RESUME_BREAK_SECONDS before the participant came back
+--     (`is_resumed`), i.e. the page was closed in between (came_back)
+--   * anything later than AWAY_GAP_MINUTES after completion: the link
+--     reopened after finishing
+-- was_resumed: came back (came_back) after starting and before finishing.
+--
+-- Both limits live in backend/src/config/constants.js and are synced into
+-- the literals below by syncViewConstants.js (run `npm run db:views` after
+-- changing one). The offline QC report uses the same rules (session_qc.py:
+-- away_gap_min, resume_break_s, AUTO_ACTIONS) — change them together.
+--
+-- Gaps are measured between event timestamps only (all from the participant's
+-- device), never against last_activity_at (server clock), which also moves
+-- when a finished participant reopens the link. They are summed in
+-- microseconds because truncating each one to whole seconds would lose over a
+-- minute across a session's ~150 events.
+--
+-- A reload logs one or two stray `task_opened` from the page being replaced
+-- about a second before `is_resumed`, so the break sits in front of those,
+-- not in front of `is_resumed` itself: hence next_return_at looks at the next
+-- three events.
+--
+-- This parses every session on each Fieldwork load, so two things are done
+-- for speed: it reads backwards (ORDER BY ... DESC) so that "the next event"
+-- is a LAG (MariaDB runs LEAD and MIN(...) OVER (... FOLLOWING) several times
+-- slower), and the window step lists only the columns it needs (carrying
+-- every column through it doubles the time).
+LEFT JOIN (
+    SELECT
+        per_session.*,
+        ROW_NUMBER() OVER (PARTITION BY per_session.participant_protocol_id ORDER BY per_session.session_id DESC) AS recency
+    FROM (
+        SELECT
+            gaps.session_id,
+            gaps.participant_protocol_id,
+            MIN(IF(gaps.is_click, gaps.event_at, NULL)) AS started_at,
+            CAST(ROUND(SUM(
+                CASE
+                    WHEN gaps.next_at IS NULL OR gaps.went_away OR gaps.came_back THEN 0
+                    WHEN gaps.event_at > gaps.completed_at + INTERVAL 10 MINUTE THEN 0
+                    ELSE TIMESTAMPDIFF(MICROSECOND, gaps.event_at, gaps.next_at)
+                END
+            ) / 1000000) AS SIGNED) AS active_seconds,
+            MAX(IF(gaps.came_back AND (gaps.completed_at IS NULL OR gaps.next_at < gaps.completed_at), gaps.next_at, NULL))
+                > MIN(IF(gaps.is_click, gaps.event_at, NULL)) AS was_resumed
+        FROM (
+            SELECT
+                seen.*,
+                seen.next_at > seen.event_at + INTERVAL 10 MINUTE AS went_away,
+                seen.next_at > seen.event_at + INTERVAL 60 SECOND
+                    AND TIMESTAMPDIFF(SECOND, seen.next_at, seen.next_return_at) < 5 AS came_back
+            FROM (
+                SELECT
+                    ev.session_id,
+                    ev.participant_protocol_id,
+                    ev.completed_at,
+                    ev.event_at,
+                    ev.is_click,
+                    LAG(ev.event_at) OVER (PARTITION BY ev.session_id ORDER BY ev.event_at DESC, ev.seq DESC) AS next_at,
+                    -- The nearest return among the next three events
+                    COALESCE(
+                        LAG(IF(ev.is_return, ev.event_at, NULL)) OVER (PARTITION BY ev.session_id ORDER BY ev.event_at DESC, ev.seq DESC),
+                        LAG(IF(ev.is_return, ev.event_at, NULL), 2) OVER (PARTITION BY ev.session_id ORDER BY ev.event_at DESC, ev.seq DESC),
+                        LAG(IF(ev.is_return, ev.event_at, NULL), 3) OVER (PARTITION BY ev.session_id ORDER BY ev.event_at DESC, ev.seq DESC)
+                    ) AS next_return_at
+                FROM (
+                    SELECT
+                        sess.id AS session_id,
+                        sess.participant_protocol_id,
+                        sess.completed_at,
+                        jt.seq,
+                        CAST(REPLACE(REPLACE(jt.event_timestamp, 'T', ' '), 'Z', '') AS DATETIME(3)) AS event_at,
+                        jt.action = 'is_resumed' AS is_return,
+                        jt.action NOT IN ('task_opened', 'is_resumed', 'vision_step', 'auto_play_story') AS is_click
+                    FROM sessions sess
+                    JOIN JSON_TABLE(sess.progress, '$[*]' COLUMNS (
+                        seq FOR ORDINALITY,
+                        action VARCHAR(50) PATH '$.action',
+                        event_timestamp VARCHAR(30) PATH '$.timestamp'
+                    )) jt ON jt.event_timestamp IS NOT NULL
+                ) ev
+            ) seen
+        ) gaps
+        GROUP BY gaps.session_id, gaps.participant_protocol_id
+        HAVING started_at IS NOT NULL
+    ) per_session
+) activity ON activity.participant_protocol_id = pp.id AND activity.recency = 1
+
+-- The one session each Fieldwork row shows: the latest STARTED one, or, if
+-- they never started, the latest one they merely opened. NULL for a
+-- participant who was assigned a protocol but never opened it, who must still
+-- show up (as 'created').
+--
+-- One assignment can have several sessions: initSession
 -- (backend/src/controllers/sessionController.js) inserts a *new* `sessions`
 -- row whenever there's no resumable session for this participant_protocol_id
 -- (the return window expired, so status is 'incomplete') while reusing the
--- same participant_protocol_id — so one assignment can accumulate more than
--- one session row over time. Each participant_protocol_id must map to
--- exactly one Fieldwork row, so we take the highest session id (most recent
--- attempt), not every historical restart.
-LEFT JOIN sessions s ON s.id = (
-    SELECT MAX(s2.id) FROM sessions s2 WHERE s2.participant_protocol_id = pp.id
-)
+-- same participant_protocol_id. Each participant_protocol_id must map to
+-- exactly one Fieldwork row. A later session that was only opened doesn't
+-- replace one they actually worked on.
+LEFT JOIN (
+    SELECT participant_protocol_id, MAX(id) AS session_id
+    FROM sessions
+    GROUP BY participant_protocol_id
+) latest_opened ON latest_opened.participant_protocol_id = pp.id
+LEFT JOIN sessions s ON s.id = COALESCE(activity.session_id, latest_opened.session_id)
 
 -- Pivots participant_protocol_contacts (one row per outreach touchpoint —
 -- see backend/scripts/schema/create_tables.sql) into the flat columns the

@@ -5,6 +5,8 @@ import {
   csvDateTime,
   csvUtcDateTime,
   timestampForFilename,
+  isOpenedOnly,
+  statusValue,
 } from "./formatters";
 
 // Expected values are built through the same local-time Date getters rather
@@ -57,5 +59,19 @@ describe("wall-clock values (agency-entered contacted_at)", () => {
       day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit",
     });
     expect(utcShown).toBe(expected);
+  });
+});
+
+describe("link opened without starting", () => {
+  it("is a 'created' row that already has a session", () => {
+    expect(isOpenedOnly({ protocol_status: "created", session_id: 12 })).toBe(true);
+    expect(isOpenedOnly({ protocol_status: "created", session_id: null })).toBe(false);
+    expect(isOpenedOnly({ protocol_status: "in_progress", session_id: 12 })).toBe(false);
+  });
+
+  it("shows up in the CSV status text", () => {
+    expect(statusValue({ protocol_status: "created", session_id: 12 })).toBe("Not Started | Link opened");
+    expect(statusValue({ protocol_status: "created", session_id: null })).toBe("Not Started");
+    expect(statusValue({ protocol_status: "in_progress", session_id: 12, was_resumed: 1 })).toBe("In Progress | Resumed");
   });
 });

@@ -9,6 +9,7 @@ import {
   csvDuration,
   formatMicCheck,
   statusValue,
+  isOpenedOnly,
   isResumeRelevant,
   formatRelative,
 } from "./formatters";
@@ -26,7 +27,7 @@ import { RESERVATIONS_ENABLED } from "../../config/features";
 
 const startedText = (r) => formatDateTime(r.session_started_at);
 const lastActivityText = (r) => formatDateTime(r.session_last_activity_at);
-const durationText = (r) => formatDuration(r.total_duration_seconds);
+const durationText = (r) => formatDuration(r.active_duration_seconds);
 // last_activity_task_name is the raw internal task type/category (see
 // v_session_summary) -- every value already reads fine as-is except
 // "followup_booking", which this humanizes to match the "Reservation"
@@ -112,6 +113,11 @@ const ALL_COLUMN_DEFS = [
             {meta.label}
           </span>
           <div className="fieldwork-flags">
+            {isOpenedOnly(r) && (
+              <span title="Last time the link was opened without clicking anything">
+                🔗 Link opened {lastActivityText(r)}
+              </span>
+            )}
             {r.was_resumed === 1 && <span>🔄 Resumed</span>}
             {r.language_switched === 1 && <span>🌐 Lang. switched</span>}
           </div>
@@ -296,8 +302,8 @@ const ALL_COLUMN_DEFS = [
   {
     id: "duration",
     label: "Duration",
-    value: (r) => csvDuration(r.total_duration_seconds),
-    sortValue: (r) => r.total_duration_seconds ?? -1,
+    value: (r) => csvDuration(r.active_duration_seconds),
+    sortValue: (r) => r.active_duration_seconds ?? -1,
     render: durationText,
   },
   {

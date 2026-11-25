@@ -12,6 +12,22 @@
 //    run `npm run db:views` after changing this value to push it into the DB)
 export const SESSION_RESUME_WINDOW_HOURS = 72;
 
+// What counts as a break in the admin Fieldwork table's Duration column,
+// which shows active time only:
+//  - no logged event for longer than AWAY_GAP_MINUTES, or
+//  - more than RESUME_BREAK_SECONDS between the last event and the moment the
+//    participant came back to the link (the page was closed in between). Such
+//    a return, after starting and before finishing, is the Resumed flag.
+// Anything shorter counts as time in the protocol (a long recording, reading
+// instructions, a quick page reload).
+//
+// Used by the v_session_summary DB view only (kept in sync automatically —
+// run `npm run db:views` after changing a value to push it into the DB). The
+// offline QC report (data_qc/session_qc.py: away_gap_min, resume_break_s) has
+// its own copy of both — change them together so the two stay comparable.
+export const AWAY_GAP_MINUTES = 10;
+export const RESUME_BREAK_SECONDS = 60;
+
 // Whether reopening the access link after a protocol was already completed
 // starts a brand-new run instead of just showing the existing completed one.
 // Off by default (production): a finished assignment is terminal, and

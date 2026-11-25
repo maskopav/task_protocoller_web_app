@@ -114,9 +114,16 @@ export function formatMicCheck(r, emptyText = "—") {
   return `Failed: ${errorLabel} (${r.mic_check_attempts}x)`;
 }
 
+// Not started, but the link was opened (a session exists, without a single
+// click) — worth knowing before a follow-up call.
+export function isOpenedOnly(r) {
+  return r.protocol_status === "created" && Boolean(r.session_id);
+}
+
 export function statusValue(r) {
   const meta = STATUS_META[r.protocol_status] || STATUS_META.created;
   const parts = [meta.label];
+  if (isOpenedOnly(r)) parts.push("Link opened");
   if (r.was_resumed === 1) parts.push("Resumed");
   if (r.language_switched === 1) parts.push("Lang. switched");
   return parts.join(" | ");
