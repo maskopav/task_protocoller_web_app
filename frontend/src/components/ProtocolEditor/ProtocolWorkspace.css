@@ -41,6 +41,8 @@ a.pe-lang:hover { background: var(--surface-2); }
   display: flex; align-items: center; justify-content: space-between; gap: var(--s-2);
   padding: var(--s-2) var(--s-3); background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md);
 }
+.pe-option-custom { border-style: dashed; border-color: var(--accent); background: var(--accent-soft); }
+.pe-option-custom .pe-option-title { color: var(--accent-text); }
 .pe-option-body { min-width: 0; }
 .pe-option-title { display: flex; align-items: center; gap: var(--s-1); font-weight: 600; }
 .pe-params { color: var(--text-3); font-size: var(--fs-xs); line-height: 1.5; }

@@ -195,6 +195,8 @@
     "tasks": "Úlohy",
     "searchTasks": "Hledat úlohy",
     "addTask": "Přidat {{name}}",
+    "customQuestionnaire": "Vlastní dotazník…",
+    "customQuestionnaireHint": "Napište si vlastní otázky",
     "protocolTasks_one": "Protokol · {{count}} úloha",
     "protocolTasks_few": "Protokol · {{count}} úlohy",
     "protocolTasks_many": "Protokol · {{count}} úlohy",

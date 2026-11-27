@@ -1,7 +1,7 @@
 // src/components/ProtocolEditor/ProtocolForm.jsx — the protocol's task list: reorder by drag, edit, remove.
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Icon, IconButton } from "../ui";
+import { Icon, IconButton } from "../ui";
 import { getAllParams, getResolvedParams, translateTaskName } from "../../utils/translations";
 import { paramText } from "./paramText";
 
@@ -14,7 +14,6 @@ export default function ProtocolForm({
   onDrop,
   onEdit,
   onDelete,
-  onAddQuestionnaire,
 }) {
   const { t } = useTranslation(["admin", "tasks", "common"]);
   const { t: ts } = useTranslation("studies");
@@ -25,11 +24,6 @@ export default function ProtocolForm({
     <div className="pe-tasks" data-testid="protocol-tasks">
       <div className="pe-tasks-head">
         <h2 className="pe-side-label">{ts("editor.protocolTasks", { count: tasks.length })}</h2>
-        {!readOnly && (
-          <Button size="sm" icon="plus" onClick={onAddQuestionnaire} data-testid="add-questionnaire">
-            {t("protocolEditor.addQuestionnaire")}
-          </Button>
-        )}
       </div>
 
       <ul className="pe-task-list protocol-list">

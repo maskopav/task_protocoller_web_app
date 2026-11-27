@@ -52,6 +52,36 @@ describe("boolean defaults read Yes/No (F-007)", () => {
       expect(container.querySelectorAll(".pe-option").length).toBe(0);
     });
   });
+
+  it("the questionnaire group starts with a Custom questionnaire row that opens the editor", async () => {
+    let opened = 0;
+    const { container } = render(
+      <ConfirmDialogProvider><TaskList onCreate={() => {}} onAddQuestionnaire={() => { opened += 1; }} /></ConfirmDialogProvider>,
+    );
+    const custom = container.querySelector('[data-testid="task-option-custom-questionnaire"]');
+    expect(custom).not.toBeNull();
+    expect(custom.parentElement.firstElementChild).toBe(custom);
+    expect(custom.textContent).toContain("Custom questionnaire");
+    click(container.querySelector('[data-testid="add-questionnaire"]'));
+    expect(opened).toBe(1);
+
+    const search = container.querySelector('[data-testid="task-search"]');
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set;
+    const type = async (v) => {
+      set.call(search, v);
+      search.dispatchEvent(new Event("input", { bubbles: true }));
+      await Promise.resolve();
+    };
+    await type("custom");
+    expect(container.querySelector('[data-testid="task-option-custom-questionnaire"]')).not.toBeNull();
+    await type("zzzz-no-such-task");
+    expect(container.querySelector('[data-testid="task-option-custom-questionnaire"]')).toBeNull();
+  });
+
+  it("without onAddQuestionnaire there is no custom row", () => {
+    const { container } = render(<ConfirmDialogProvider><TaskList onCreate={() => {}} /></ConfirmDialogProvider>);
+    expect(container.querySelector('[data-testid="task-option-custom-questionnaire"]')).toBeNull();
+  });
 });
 
 describe("protocolSnapshot", () => {

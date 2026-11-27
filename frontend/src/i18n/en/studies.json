@@ -181,6 +181,8 @@
     "tasks": "Tasks",
     "searchTasks": "Search tasks",
     "addTask": "Add {{name}}",
+    "customQuestionnaire": "Custom questionnaire…",
+    "customQuestionnaireHint": "Write your own questions",
     "protocolTasks_one": "Protocol · {{count}} task",
     "protocolTasks_other": "Protocol · {{count}} tasks",
     "emptyHint": "Add tasks from the list on the left.",

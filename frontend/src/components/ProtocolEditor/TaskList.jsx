@@ -7,7 +7,7 @@ import { Icon, IconButton } from "../ui";
 import InfoTooltip from "../InfoToolTip/InfoToolTip";
 import { defaultLabel } from "./paramText";
 
-export default function TaskList({ onCreate }) {
+export default function TaskList({ onCreate, onAddQuestionnaire }) {
   const { t } = useTranslation(["admin", "tasks", "common"]);
   const { t: ts } = useTranslation("studies");
   const [query, setQuery] = useState("");
@@ -15,7 +15,8 @@ export default function TaskList({ onCreate }) {
 
   const tasksByType = useMemo(
     () => Object.entries(taskBaseConfig)
-      // The generic manual questionnaire has its own button; predefined questionnaires stay in the pool.
+      // The generic manual questionnaire is rendered as a special "Custom questionnaire…" row at the
+      // top of the questionnaire group (it opens the editor instead of adding defaults).
       .filter(([category]) => category !== "questionnaire")
       .reduce((acc, [category, task]) => {
         const type = task.type || "other";
@@ -28,6 +29,11 @@ export default function TaskList({ onCreate }) {
 
   const [collapsed, setCollapsed] = useState({});
   const q = query.trim().toLowerCase();
+  const customName = ts("editor.customQuestionnaire");
+  const customHint = ts("editor.customQuestionnaireHint");
+  const groupLabel = (type) => t(`taskLabels.${type}`, { ns: "common", defaultValue: type });
+  const customMatches = !q || [customName, customHint, groupLabel("questionnaire"), translateTaskName("questionnaire")]
+    .some((s) => s.toLowerCase().includes(q));
 
   return (
     <div className="pe-catalogue" data-testid="task-catalogue">
@@ -47,7 +53,8 @@ export default function TaskList({ onCreate }) {
       <ul className="pe-groups">
         {Object.keys(tasksByType).map((type) => {
           const items = tasksByType[type].filter(({ category }) => !q || translateTaskName(category).toLowerCase().includes(q));
-          if (items.length === 0) return null;
+          const showCustom = type === "questionnaire" && !!onAddQuestionnaire && customMatches;
+          if (items.length === 0 && !showCustom) return null;
           const open = q ? true : !collapsed[type];
           return (
             <li key={type} className="pe-group">
@@ -57,11 +64,20 @@ export default function TaskList({ onCreate }) {
                 aria-expanded={open}
                 onClick={() => setCollapsed((c) => ({ ...c, [type]: !c[type] }))}
               >
-                <span>{t(`taskLabels.${type}`, { ns: "common", defaultValue: type })}</span>
+                <span>{groupLabel(type)}</span>
                 <Icon name="chevron" size={14} className={open ? "pe-chevron-open" : undefined} />
               </button>
               {open && (
                 <ul className="pe-task-options">
+                  {showCustom && (
+                    <li className="pe-option pe-option-custom" data-testid="task-option-custom-questionnaire">
+                      <div className="pe-option-body">
+                        <div className="pe-option-title">{customName}</div>
+                        <div className="pe-params">{customHint}</div>
+                      </div>
+                      <IconButton icon="plus" label={customName} onClick={onAddQuestionnaire} data-testid="add-questionnaire" />
+                    </li>
+                  )}
                   {items.map(({ category }) => {
                     const name = translateTaskName(category);
                     const params = getAllParams(category);
