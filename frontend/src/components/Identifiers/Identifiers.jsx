@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import TaskLayout from '../TaskLayout/TaskLayout';
-import { normalizeIdentifiers, CATALOGUE_OPTIONS } from './IdentifierFields';
+import { normalizeIdentifiers } from './IdentifierFields';
+import IdentifierFormFields from './IdentifierFormFields';
 import { updateSessionIdentifiers } from '../../api/sessions';
 import { SafeButton } from '../Shared/SafeButton';
 import './Identifiers.css';
 
 // In-browser preview of the participant identifiers ("patientFields") the
-// desktop app shows before a protocol. Rendering mirrors the app's semantics:
-// current_date is auto-filled, sex/education are fixed-option selects, every
-// other field is free text validated by its regex.
+// desktop app shows before a protocol. The inputs come from
+// IdentifierFormFields; this component adds required/regex checks and saving.
 export default function Identifiers({ requiredIdentifiers = [], onNext, sessionId, token }) {
   const { t } = useTranslation(['common']);
   const [formData, setFormData]       = useState({});
@@ -18,9 +18,6 @@ export default function Identifiers({ requiredIdentifiers = [], onNext, sessionI
 
   const fields = normalizeIdentifiers(requiredIdentifiers);
   const today = new Date().toISOString().slice(0, 10);
-
-  const labelOf = (f) => (f.catalogue ? t(`identifiers.catalogue.${f.name}.label`, f.name) : f.label || f.name);
-  const helpOf = (f) => (f.catalogue ? t(`identifiers.catalogue.${f.name}.help`, '') : f.help || '');
 
   const handleChange = (name, value) => {
     setFormData(prev => ({ ...prev, [name]: value }));
@@ -60,32 +57,6 @@ export default function Identifiers({ requiredIdentifiers = [], onNext, sessionI
     }
   };
 
-  const renderControl = (f) => {
-    if (f.name === 'current_date') {
-      return <input id={f.name} type="date" value={today} readOnly />;
-    }
-    const options = f.catalogue ? CATALOGUE_OPTIONS[f.name] : null;
-    if (options) {
-      return (
-        <select id={f.name} value={formData[f.name] || ''} onChange={e => handleChange(f.name, e.target.value)} required={f.required}>
-          <option value="" disabled>{t('identifiers.selectOption')}</option>
-          {options.map(opt => <option key={opt} value={opt}>{opt}</option>)}
-        </select>
-      );
-    }
-    return (
-      <input
-        id={f.name}
-        type="text"
-        value={formData[f.name] || ''}
-        onChange={e => handleChange(f.name, e.target.value)}
-        placeholder={f.placeholder || labelOf(f)}
-        pattern={f.regex || undefined}
-        required={f.required}
-      />
-    );
-  };
-
   return (
     <TaskLayout
       showSpacer={true}
@@ -98,15 +69,7 @@ export default function Identifiers({ requiredIdentifiers = [], onNext, sessionI
           <form id="identifiers-form" onSubmit={handleSubmit} className="identifiers-form">
             {error && <div className="identifiers-error">{error}</div>}
 
-            {fields.map(f => (
-              <div key={f.name} className="identifiers-form-group">
-                <label htmlFor={f.name}>
-                  {labelOf(f)}{f.required ? ' *' : ''}
-                </label>
-                {renderControl(f)}
-                {helpOf(f) && <small>{helpOf(f)}</small>}
-              </div>
-            ))}
+            <IdentifierFormFields fields={fields} values={formData} onChange={handleChange} />
           </form>
         </>
       }

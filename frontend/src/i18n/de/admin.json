@@ -69,7 +69,14 @@
       "labelHint": "Wird in allen Sprachen so angezeigt, wie eingegeben.",
       "help": "Hilfetext",
       "regex": "[a-zA-Z0-9_-]+",
-      "variable": "Variable"
+      "variable": "Variable",
+      "nameField": "Name",
+      "nameHint": "a-z, 0-9, _ · in Dateinamen:",
+      "regexField": "Erlaubtes Format (Regex)",
+      "newField": "Neues benutzerdefiniertes Feld",
+      "preview": "Vorschau: Desktop-App",
+      "previewDesc": "Was die untersuchende Person vor der ersten Aufgabe ausfüllt.",
+      "previewEmpty": "Keine Felder ausgewählt."
     },
     "availableTasks": "Verfügbare Aufgaben:",
     "currentProtocol": "Aktuelles Protokoll:",

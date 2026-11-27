@@ -69,7 +69,14 @@
       "labelHint": "Shown as typed in every language.",
       "help": "Help text",
       "regex": "[a-zA-Z0-9_-]+",
-      "variable": "Variable"
+      "variable": "Variable",
+      "nameField": "Name",
+      "nameHint": "a-z, 0-9, _ · in file names:",
+      "regexField": "Allowed format (regex)",
+      "newField": "New custom field",
+      "preview": "Preview: desktop app",
+      "previewDesc": "What the examiner fills in before the first task.",
+      "previewEmpty": "No fields selected."
     },
     "availableTasks": "Available Tasks:",
     "currentProtocol": "Current Protocol:",

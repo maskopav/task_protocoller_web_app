@@ -1,0 +1,160 @@
+{
+  "800": {
+    "vw": 800,
+    "dialogWidth": 768,
+    "pageHScroll": false,
+    "hintHeight": 19,
+    "fields": [
+      {
+        "name": "Name *",
+        "width": 334,
+        "textClipped": false,
+        "centreY": 496
+      },
+      {
+        "name": "Label *",
+        "width": 334,
+        "textClipped": false,
+        "centreY": 496
+      },
+      {
+        "name": "Help text",
+        "width": 334,
+        "textClipped": false,
+        "centreY": 589
+      },
+      {
+        "name": "Placeholder",
+        "width": 334,
+        "textClipped": false,
+        "centreY": 589
+      },
+      {
+        "name": "Allowed format (regex)",
+        "width": 334,
+        "textClipped": false,
+        "centreY": 660
+      },
+      {
+        "name": "Name *",
+        "width": 334,
+        "textClipped": false,
+        "centreY": 802
+      },
+      {
+        "name": "Label *",
+        "width": 334,
+        "textClipped": false,
+        "centreY": 802
+      },
+      {
+        "name": "Help text",
+        "width": 334,
+        "textClipped": false,
+        "centreY": 895
+      },
+      {
+        "name": "Placeholder",
+        "width": 334,
+        "textClipped": false,
+        "centreY": 895
+      },
+      {
+        "name": "Allowed format (regex)",
+        "width": 334,
+        "textClipped": false,
+        "centreY": 966
+      }
+    ],
+    "hasPreview": true,
+    "previewLabels": [
+      "New custom field",
+      "Diagnosis code *",
+      "Sex *"
+    ],
+    "previewHelp": [
+      "ICD-10 code from the referral letter"
+    ],
+    "previewSelects": 1,
+    "previewBesideEditor": false
+  },
+  "1280": {
+    "vw": 1280,
+    "dialogWidth": 1040,
+    "pageHScroll": false,
+    "hintHeight": 19,
+    "fields": [
+      {
+        "name": "Name *",
+        "width": 308,
+        "textClipped": false,
+        "centreY": 570
+      },
+      {
+        "name": "Label *",
+        "width": 308,
+        "textClipped": false,
+        "centreY": 570
+      },
+      {
+        "name": "Help text",
+        "width": 308,
+        "textClipped": false,
+        "centreY": 663
+      },
+      {
+        "name": "Placeholder",
+        "width": 308,
+        "textClipped": false,
+        "centreY": 663
+      },
+      {
+        "name": "Allowed format (regex)",
+        "width": 308,
+        "textClipped": false,
+        "centreY": 734
+      },
+      {
+        "name": "Name *",
+        "width": 308,
+        "textClipped": false,
+        "centreY": 876
+      },
+      {
+        "name": "Label *",
+        "width": 308,
+        "textClipped": false,
+        "centreY": 876
+      },
+      {
+        "name": "Help text",
+        "width": 308,
+        "textClipped": false,
+        "centreY": 969
+      },
+      {
+        "name": "Placeholder",
+        "width": 308,
+        "textClipped": false,
+        "centreY": 969
+      },
+      {
+        "name": "Allowed format (regex)",
+        "width": 308,
+        "textClipped": false,
+        "centreY": 1040
+      }
+    ],
+    "hasPreview": true,
+    "previewLabels": [
+      "New custom field",
+      "Diagnosis code *",
+      "Sex *"
+    ],
+    "previewHelp": [
+      "ICD-10 code from the referral letter"
+    ],
+    "previewSelects": 1,
+    "previewBesideEditor": true
+  }
+}

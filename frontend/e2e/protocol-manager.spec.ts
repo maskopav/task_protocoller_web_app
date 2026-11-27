@@ -99,6 +99,67 @@ test('cancelling the participant-fields editor discards a just-added custom fiel
   await expect(chips).toHaveCount(before);
 });
 
+test('a new custom field is not red until left or saved; select fields offer no placeholder', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('appLanguage', 'en'));
+  await loginAsMaster(page);
+  await page.goto(`/#/studies/${PROJECT_ID}/protocols/${SEEDED_PROTOCOL_ID}`);
+  await expect(page.locator('.protocol-item')).toHaveCount(SEEDED_PROTOCOL_TASK_COUNT);
+  await page.getByTestId('edit-identifiers').click();
+  const dialog = page.getByRole('dialog');
+
+  // Sex/Education render as selects: no Placeholder input. Surname is free text: it keeps one.
+  for (const [field, hasPlaceholder] of [[/^Sex/, false], [/^Education/, false], [/^Surname/, true]] as const) {
+    const box = dialog.getByRole('checkbox', { name: field });
+    if (!(await box.isChecked())) await box.check();
+    const options = box.locator('xpath=ancestor::label/following-sibling::div[1]');
+    await expect(options.getByText('Placeholder')).toHaveCount(hasPlaceholder ? 1 : 0);
+  }
+
+  await page.getByTestId('add-custom-identifier').click();
+  const card = dialog.getByTestId('custom-identifier').last();
+  const name = card.getByLabel(/^Name/);
+  const label = card.getByLabel(/^Label/);
+  await expect(card.locator('.name-input-error')).toHaveCount(0);
+  await expect(dialog.locator('.error-text')).toHaveCount(0);
+
+  // Leaving the empty Name marks only Name.
+  await name.focus();
+  await label.focus();
+  await expect(name).toHaveClass(/name-input-error/);
+  await expect(label).not.toHaveClass(/name-input-error/);
+  // A blur only colours the border: the message would resize the dialog under the pointer.
+  await expect(dialog.locator('.error-text')).toHaveCount(0);
+
+  await label.fill('Diagnosis code');
+  await name.fill('diagnosis_code');
+  await expect(card.locator('.name-input-error')).toHaveCount(0);
+
+  // On an untouched card, a wrong value shows at once, before any blur.
+  await page.getByTestId('add-custom-identifier').click();
+  const second = dialog.getByTestId('custom-identifier').nth(1); // stays put when a third card is added
+  await second.getByLabel(/^Name/).fill('Bad Name');
+  await expect(second.getByLabel(/^Name/)).toHaveClass(/name-input-error/);
+  await second.getByLabel(/^Name/).fill('diagnosis_code'); // duplicate of the first card
+  await expect(second.getByLabel(/^Name/)).toHaveClass(/name-input-error/);
+  await expect(second.getByLabel(/^Label/)).not.toHaveClass(/name-input-error/);
+  await second.getByLabel(/^Name/).fill('');
+  await expect(second.locator('.name-input-error')).toHaveCount(0);
+  await expect(dialog.locator('.error-text')).toHaveCount(0);
+
+  // A blocked Save marks the existing empty inputs and shows the message. Focus is
+  // still in the empty Name: one click must be enough (the blur used to move the button).
+  await expect(second.getByLabel(/^Name/)).toBeFocused();
+  await page.getByTestId('modal-save').click();
+  await expect(second.locator('.name-input-error')).toHaveCount(2);
+  await expect(dialog.locator('.error-text')).toHaveCount(1);
+
+  // ...but a card added after it starts clean.
+  await page.getByTestId('add-custom-identifier').click();
+  await expect(dialog.getByTestId('custom-identifier').last().locator('.name-input-error')).toHaveCount(0);
+  await expect(second.locator('.name-input-error')).toHaveCount(2);
+  await page.getByTestId('modal-cancel').click();
+});
+
 for (const [name, addTestId] of [['info page', 'add-info-page'], ['instructions', 'add-instructions-page']] as const) {
   test(`cancelling the ${name} editor discards typed text and leaves the editor clean (F-139)`, async ({ page }) => {
     await loginAsMaster(page);

@@ -419,24 +419,124 @@ button:disabled, .btn-disabled {
   margin-bottom: 0;
 }
 
-.identifier-custom-row {
+/* Participant identifiers modal: editor left, live desktop-app preview right
+   (stacked under 900px). Each custom field is a card with labelled inputs. */
+.identifiers-editor {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr)) auto auto;
-  gap: 6px;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .identifiers-editor { grid-template-columns: minmax(0, 1fr); }
+}
+
+.identifier-custom-card {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+  background: var(--surface-2);
+  padding: 0.75rem 1rem 1rem;
+}
+
+.identifier-custom-head {
+  display: flex;
   align-items: center;
-  margin-left: 0;
+  justify-content: space-between;
+  gap: 0.5rem;
   margin-bottom: 0.5rem;
-}
-
-.identifier-custom-row input[type="text"] {
   min-width: 0;
-  padding: 4px 6px;
 }
 
-.identifier-custom-row .checkbox-option {
-  margin-bottom: 0;
+.identifier-custom-head strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+.identifier-custom-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+.identifier-input {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  font-size: 0.85rem;
+}
+
+.identifier-input > span {
+  font-weight: 500;
+  color: var(--text-2);
+}
+
+.identifier-input input[type="text"] {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* .name-input-error also sizes other editor inputs; here it only colours. */
+.identifier-custom-card .name-input-error {
+  flex: initial;
+  max-width: none;
+}
+
+.identifier-input small,
+.identifier-label-hint {
+  color: var(--text-muted, #6b7280);
+  font-size: 0.75rem;
+}
+
+.identifier-label-hint code {
+  font-size: inherit;
+  overflow-wrap: anywhere;
+}
+
+/* Sits level with the regex input next to it (below that input's label). */
+.identifier-custom-grid .identifier-required {
+  margin: 1.6rem 0 0;
+  white-space: nowrap;
+}
+
+.identifier-preview {
+  position: sticky;
+  top: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.75rem 1rem 1rem;
+  background: var(--surface-2);
+}
+
+.identifier-preview h5 { margin: 0 0 0.25rem; font-size: 0.9rem; }
+.identifier-preview > p { margin: 0 0 0.75rem; color: var(--text-2); font-size: 0.8rem; }
+
+/* A light "screen", as in the desktop app, whatever the admin theme. */
+.identifier-preview-screen {
+  background: #fff;
+  color: #222;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 0.75rem;
+}
+
+.identifier-preview-screen .identifiers-form-group { margin-bottom: 0.75rem; }
+.identifier-preview-screen .identifiers-form-group label { margin: 0 0 4px; }
+.identifier-preview-screen .identifiers-form-group input,
+.identifier-preview-screen .identifiers-form-group select { padding: 0.5rem; font-size: 0.9rem; }
+/* Inputs/selects have a fixed 34px height (tokens.css): vertical padding clips their text. */
+.identifier-preview-screen .identifiers-form-group input,
+.identifier-preview-screen .identifiers-form-group select { padding-top: 0; padding-bottom: 0; }
+/* The preview's selects are disabled; keep them looking like the participant form's. */
+.identifier-preview-screen .identifiers-form-group select:disabled { color: inherit; background-color: #fafafa; }
+.identifier-preview-untitled { color: #999; font-style: italic; font-weight: 400; }
+.identifier-preview-screen .identifiers-form-group small { display: block; margin-top: 3px; color: #666; font-size: 0.78rem; }
+.identifier-preview-empty { margin: 0; color: #666; font-size: 0.85rem; }
 
 .file-name-editor {
   display: flex;
@@ -501,13 +601,8 @@ button:disabled, .btn-disabled {
 .identifier-label-cell {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
   min-width: 0;
-}
-
-.identifier-label-hint {
-  color: var(--text-muted, #6b7280);
-  font-size: 0.75rem;
 }
 
 .duration-warning {

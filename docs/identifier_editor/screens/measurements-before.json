@@ -1,0 +1,140 @@
+{
+  "800": {
+    "vw": 800,
+    "dialogWidth": 640,
+    "pageHScroll": false,
+    "hintHeight": 54,
+    "fields": [
+      {
+        "name": "name (a-z, 0-9, _)",
+        "width": 82,
+        "textClipped": true,
+        "centreY": 709
+      },
+      {
+        "name": "Label",
+        "width": 82,
+        "textClipped": false,
+        "centreY": 681
+      },
+      {
+        "name": "Help text",
+        "width": 82,
+        "textClipped": false,
+        "centreY": 709
+      },
+      {
+        "name": "Placeholder",
+        "width": 82,
+        "textClipped": true,
+        "centreY": 709
+      },
+      {
+        "name": "[a-zA-Z0-9_-]+",
+        "width": 82,
+        "textClipped": true,
+        "centreY": 709
+      },
+      {
+        "name": "name (a-z, 0-9, _)",
+        "width": 82,
+        "textClipped": true,
+        "centreY": 853
+      },
+      {
+        "name": "Label",
+        "width": 82,
+        "textClipped": true,
+        "centreY": 825
+      },
+      {
+        "name": "Help text",
+        "width": 82,
+        "textClipped": true,
+        "centreY": 853
+      },
+      {
+        "name": "Placeholder",
+        "width": 82,
+        "textClipped": false,
+        "centreY": 853
+      },
+      {
+        "name": "[a-zA-Z0-9_-]+",
+        "width": 82,
+        "textClipped": true,
+        "centreY": 853
+      }
+    ],
+    "hasPreview": false
+  },
+  "1280": {
+    "vw": 1280,
+    "dialogWidth": 640,
+    "pageHScroll": false,
+    "hintHeight": 54,
+    "fields": [
+      {
+        "name": "name (a-z, 0-9, _)",
+        "width": 82,
+        "textClipped": true,
+        "centreY": 709
+      },
+      {
+        "name": "Label",
+        "width": 82,
+        "textClipped": false,
+        "centreY": 681
+      },
+      {
+        "name": "Help text",
+        "width": 82,
+        "textClipped": false,
+        "centreY": 709
+      },
+      {
+        "name": "Placeholder",
+        "width": 82,
+        "textClipped": true,
+        "centreY": 709
+      },
+      {
+        "name": "[a-zA-Z0-9_-]+",
+        "width": 82,
+        "textClipped": true,
+        "centreY": 709
+      },
+      {
+        "name": "name (a-z, 0-9, _)",
+        "width": 82,
+        "textClipped": true,
+        "centreY": 853
+      },
+      {
+        "name": "Label",
+        "width": 82,
+        "textClipped": true,
+        "centreY": 825
+      },
+      {
+        "name": "Help text",
+        "width": 82,
+        "textClipped": true,
+        "centreY": 853
+      },
+      {
+        "name": "Placeholder",
+        "width": 82,
+        "textClipped": false,
+        "centreY": 853
+      },
+      {
+        "name": "[a-zA-Z0-9_-]+",
+        "width": 82,
+        "textClipped": true,
+        "centreY": 853
+      }
+    ],
+    "hasPreview": false
+  }
+}

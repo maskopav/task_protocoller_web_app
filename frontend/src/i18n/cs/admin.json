@@ -69,7 +69,14 @@
       "labelHint": "Zobrazí se ve všech jazycích tak, jak je zadáno.",
       "help": "Nápověda",
       "regex": "[a-zA-Z0-9_-]+",
-      "variable": "Proměnná"
+      "variable": "Proměnná",
+      "nameField": "Název",
+      "nameHint": "a-z, 0-9, _ · v názvech souborů:",
+      "regexField": "Povolený formát (regex)",
+      "newField": "Nové vlastní pole",
+      "preview": "Náhled: desktopová aplikace",
+      "previewDesc": "Co vyšetřující vyplní před první úlohou.",
+      "previewEmpty": "Nejsou vybrána žádná pole."
     },
     "availableTasks": "Dostupné úlohy:",
     "currentProtocol": "Aktuální protokol:",

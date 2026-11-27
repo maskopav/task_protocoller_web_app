@@ -28,7 +28,10 @@ import {
   emptyCustomField,
   normalizeIdentifiers,
   FIELD_NAME_RE,
+  CATALOGUE_OPTIONS,
+  fieldToken,
 } from "../Identifiers/IdentifierFields";
+import IdentifierFormFields from "../Identifiers/IdentifierFormFields";
 import { useSnapshotModal } from "./useSnapshotModal";
 import CustomFieldLabelInput from "../Identifiers/CustomFieldLabelInput";
 import { protocolSnapshot } from "./snapshot";
@@ -132,6 +135,11 @@ export function ProtocolEditor({
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [showQuestionnaireModal, setShowQuestionnaireModal] = useState(false);
   const [dragIndex, setDragIndex] = useState(null);
+  // Participant-identifiers dialog: an empty custom-field input turns red only
+  // after it was left ("<idx>:name" / "<idx>:label") or a Save attempt marked it.
+  // identifierSaveTried keeps the bottom message up after a blocked Save.
+  const [identifierTouched, setIdentifierTouched] = useState({});
+  const [identifierSaveTried, setIdentifierSaveTried] = useState(false);
 
   const infoModal = useSnapshotModal(protocolData, setProtocolData, ["info_text"]);
   const instructionsModal = useSnapshotModal(protocolData, setProtocolData, ["instructions_text"]);
@@ -341,7 +349,18 @@ export function ProtocolEditor({
   const setIdentifiers = (updater) =>
     setProtocolData((prev) => ({ ...prev, required_identifiers: updater(normalizeIdentifiers(prev?.required_identifiers)) }));
   const addIdentifier = (field) => setIdentifiers((list) => [...list, field]);
-  const removeIdentifierAt = (idx) => setIdentifiers((list) => list.filter((_, i) => i !== idx));
+  const removeIdentifierAt = (idx) => {
+    setIdentifiers((list) => list.filter((_, i) => i !== idx));
+    // Shift the touched flags of the fields after the removed one.
+    setIdentifierTouched((prev) => Object.fromEntries(Object.entries(prev).flatMap(([k, v]) => {
+      const [i, prop] = k.split(":");
+      return +i === idx ? [] : [[`${+i > idx ? +i - 1 : i}:${prop}`, v]];
+    })));
+  };
+  const touchIdentifier = (idx, prop) => setIdentifierTouched((prev) => ({ ...prev, [`${idx}:${prop}`]: true }));
+  // Typed-but-wrong shows at once; empty waits for blur or a Save attempt.
+  const showIdentifierError = (idx, prop, value, invalid) =>
+    invalid && (!!String(value ?? "").trim() || !!identifierTouched[`${idx}:${prop}`]);
   const updateIdentifierAt = (idx, patch) => setIdentifiers((list) => list.map((f, i) => (i === idx ? { ...f, ...patch } : f)));
   const identifierNameInvalid = (f, idx) =>
     !FIELD_NAME_RE.test(f.name || "")
@@ -447,7 +466,11 @@ export function ProtocolEditor({
           onDeleteInfo={handleDeleteInfo}
           onEditInstructions={() => instructionsModal.openModal()}
           onDeleteInstructions={handleDeleteInstructions}
-          onEditIdentifiers={() => identifiersModal.openModal()}
+          onEditIdentifiers={() => {
+            setIdentifierTouched({});
+            setIdentifierSaveTried(false);
+            identifiersModal.openModal();
+          }}
         />
       </div>
 
@@ -514,8 +537,18 @@ export function ProtocolEditor({
             open={identifiersModal.open}
             title={t("protocolEditor.editIdentifiersTitle", "Participant identifiers")}
             onClose={identifiersModal.cancel}
-            onSave={() => { if (!validation.errors.identifiers) identifiersModal.save(); }}
+            onSave={() => {
+              if (!validation.errors.identifiers) { identifiersModal.save(); return; }
+              // Mark the fields that exist now; a card added afterwards starts clean.
+              setIdentifierTouched((prev) => ({
+                ...prev,
+                ...Object.fromEntries(identifiers.flatMap((f, i) => (f.catalogue ? [] : [[`${i}:name`, true], [`${i}:label`, true]]))),
+              }));
+              setIdentifierSaveTried(true);
+            }}
+            size="xl"
           >
+            <div className="identifiers-editor">
             <div className="modal-settings">
               <p>{t("protocolEditor.identifiersDesc", "Details the examiner fills in before starting the protocol in the desktop app:")}</p>
 
@@ -542,7 +575,7 @@ export function ProtocolEditor({
                           <input type="checkbox" checked={!!field.required} onChange={(e) => updateIdentifierAt(idx, { required: e.target.checked })} />
                           {t("protocolEditor.identifiers.required", "Required")}
                         </label>
-                        {entry.name !== "current_date" && (
+                        {entry.name !== "current_date" && !CATALOGUE_OPTIONS[entry.name] && (
                           <label>
                             {t("protocolEditor.identifiers.placeholder", "Placeholder")}{" "}
                             <input type="text" value={field.placeholder ?? ""} onChange={(e) => updateIdentifierAt(idx, { placeholder: e.target.value })} />
@@ -556,33 +589,72 @@ export function ProtocolEditor({
 
               <h5>{t("protocolEditor.identifiers.custom", "Custom fields")}</h5>
               {identifiers.map((f, idx) => (f.catalogue ? null : (
-                <div key={idx} className="sub-options identifier-custom-row">
-                  <input
-                    type="text"
-                    aria-label={t("protocolEditor.identifiers.name", "name (a-z, 0-9, _)")}
-                    className={identifierNameInvalid(f, idx) ? "name-input-error" : ""}
-                    placeholder={t("protocolEditor.identifiers.name", "name (a-z, 0-9, _)")}
-                    value={f.name}
-                    onChange={(e) => updateIdentifierAt(idx, { name: e.target.value })}
-                  />
-                  <CustomFieldLabelInput value={f.label} invalid={!f.label?.trim()} onChange={(label) => updateIdentifierAt(idx, { label })} />
-                  <input type="text" aria-label={t("protocolEditor.identifiers.help", "Help text")} placeholder={t("protocolEditor.identifiers.help", "Help text")} value={f.help} onChange={(e) => updateIdentifierAt(idx, { help: e.target.value })} />
-                  <input type="text" aria-label={t("protocolEditor.identifiers.placeholder", "Placeholder")} placeholder={t("protocolEditor.identifiers.placeholder", "Placeholder")} value={f.placeholder} onChange={(e) => updateIdentifierAt(idx, { placeholder: e.target.value })} />
-                  <input type="text" aria-label={t("protocolEditor.identifiers.regex", "Regex")} className="pe-mono" placeholder={t("protocolEditor.identifiers.regex", "Regex")} value={f.regex} onChange={(e) => updateIdentifierAt(idx, { regex: e.target.value })} />
-                  <label className="checkbox-option">
-                    <input type="checkbox" checked={!!f.required} onChange={(e) => updateIdentifierAt(idx, { required: e.target.checked })} />
-                    {t("protocolEditor.identifiers.required", "Required")}
-                  </label>
-                  <IconButton icon="x" label={t("protocolEditor.tooltips.delete")} onClick={() => removeIdentifierAt(idx)} />
+                <div key={idx} className="identifier-custom-card" data-testid="custom-identifier">
+                  <div className="identifier-custom-head">
+                    <strong>{f.label?.trim() || f.name || t("protocolEditor.identifiers.newField", "New custom field")}</strong>
+                    <IconButton icon="x" label={t("protocolEditor.tooltips.delete")} onClick={() => removeIdentifierAt(idx)} />
+                  </div>
+                  <div className="identifier-custom-grid">
+                    <div className="identifier-label-cell">
+                      <label className="identifier-input">
+                        <span>{t("protocolEditor.identifiers.nameField", "Name")} *</span>
+                        <input
+                          type="text"
+                          className={`pe-mono${showIdentifierError(idx, "name", f.name, identifierNameInvalid(f, idx)) ? " name-input-error" : ""}`}
+                          value={f.name}
+                          onChange={(e) => updateIdentifierAt(idx, { name: e.target.value })}
+                          onBlur={() => touchIdentifier(idx, "name")}
+                        />
+                      </label>
+                      <small className="identifier-label-hint">{t("protocolEditor.identifiers.nameHint", "a-z, 0-9, _ · in file names:")} <code>{fieldToken(f.name || "name")}</code></small>
+                    </div>
+                    <CustomFieldLabelInput
+                      value={f.label}
+                      invalid={showIdentifierError(idx, "label", f.label, !f.label?.trim())}
+                      onChange={(label) => updateIdentifierAt(idx, { label })}
+                      onBlur={() => touchIdentifier(idx, "label")}
+                    />
+                    <label className="identifier-input">
+                      <span>{t("protocolEditor.identifiers.help", "Help text")}</span>
+                      <input type="text" value={f.help} onChange={(e) => updateIdentifierAt(idx, { help: e.target.value })} />
+                    </label>
+                    <label className="identifier-input">
+                      <span>{t("protocolEditor.identifiers.placeholder", "Placeholder")}</span>
+                      <input type="text" value={f.placeholder} onChange={(e) => updateIdentifierAt(idx, { placeholder: e.target.value })} />
+                    </label>
+                    <label className="identifier-input">
+                      <span>{t("protocolEditor.identifiers.regexField", "Allowed format (regex)")}</span>
+                      <input type="text" className="pe-mono" placeholder={t("protocolEditor.identifiers.regex", "[a-zA-Z0-9_-]+")} value={f.regex} onChange={(e) => updateIdentifierAt(idx, { regex: e.target.value })} />
+                    </label>
+                    <label className="checkbox-option identifier-required">
+                      <input type="checkbox" checked={!!f.required} onChange={(e) => updateIdentifierAt(idx, { required: e.target.checked })} />
+                      {t("protocolEditor.identifiers.required", "Required")}
+                    </label>
+                  </div>
                 </div>
               )))}
-              <Button size="sm" icon="plus" onClick={() => addIdentifier(emptyCustomField())} data-testid="add-custom-identifier">
+              <Button size="sm" icon="plus" onClick={() => { setIdentifierSaveTried(false); addIdentifier(emptyCustomField()); }} data-testid="add-custom-identifier">
                 {t("protocolEditor.identifiers.addCustom", "Add custom field")}
               </Button>
 
-              {validation.errors.identifiers && (
+              {/* Never triggered by a blur: the message changes the dialog's height, and a
+                  blur from pressing Save would move the button before the click lands. */}
+              {validation.errors.identifiers && (identifierSaveTried || identifiers.some((f, idx) => !f.catalogue && (
+                !!f.name?.trim() && identifierNameInvalid(f, idx)
+              ))) && (
                 <div className="error-text">{t(`validation.protocol.${validation.errors.identifiers}`)}</div>
               )}
+            </div>
+
+            <aside className="identifier-preview" data-testid="identifier-preview">
+              <h5>{t("protocolEditor.identifiers.preview", "Preview: desktop app")}</h5>
+              <p>{t("protocolEditor.identifiers.previewDesc", "What the examiner fills in before the first task.")}</p>
+              <div className="identifier-preview-screen">
+                {identifiers.length
+                  ? <IdentifierFormFields fields={identifiers} readOnly idPrefix="preview-" untitledLabel={t("protocolEditor.identifiers.newField", "New custom field")} />
+                  : <p className="identifier-preview-empty">{t("protocolEditor.identifiers.previewEmpty", "No fields selected.")}</p>}
+              </div>
+            </aside>
             </div>
           </AdminModal>
 
