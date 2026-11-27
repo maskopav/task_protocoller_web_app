@@ -76,14 +76,14 @@ version and copy a clinic-reachable install link.
    - When set, the email shows one more row, "Desktop app (Windows)", with the stable latest link
      `${PUBLIC_BASE_URL}/api/version/download/latest/<windows install-*.zip>`.
    - The Windows bundle name is looked up at send time with a releaseStore helper
-     `latestInstallBundle("windows")`, which matches `install-windows*`.
+     `latestInstallBundle("recita-windows")`, which matches `install-recita-windows*`.
    - **Windows only for now.**
    - The row is left out when `PUBLIC_BASE_URL` is unset or no Windows bundle is published.
      `FRONTEND_BASE_URL` is internal, so it is not used here.
    - New i18n key `email.appDownloadLabel` in `common.json` (en/cs/de).
    - The password-reset email is unchanged.
-7. **Install bundle name.** The two explorations disagree (`install-windows-x64.zip` vs
-   `install-windows-x86_64.zip`), so nothing is hard-coded. The page lists whatever `install-*` files
+7. **Install bundle name.** The two explorations disagree (`install-recita-windows-x64.zip` vs
+   `install-recita-windows-x86_64.zip`), so nothing is hard-coded. The page lists whatever `install-*` files
    the release folder holds, using releaseStore's `INSTALL_RE`.
 
 ## Acceptance criteria
@@ -108,7 +108,7 @@ version and copy a clinic-reachable install link.
     no release → `{release:null}`; the `PUBLIC_BASE_URL` field is passed through.
 - **A4b.** Email tests (`emailService` / `userController` tests):
   - with `PUBLIC_BASE_URL` set and a Windows bundle published, the welcome HTML contains the
-    `…/api/version/download/latest/install-windows…zip` link;
+    `…/api/version/download/latest/install-recita-windows…zip` link;
   - with either missing, the row is absent and the email still sends;
   - user creation never fails because of a release lookup error.
 - **A5.** Frontend:

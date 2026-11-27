@@ -226,7 +226,7 @@ is used for the links in password-reset and welcome emails.
 `PUBLIC_BASE_URL` is optional: the clinic-facing base URL (no trailing slash, no `/api`), i.e. the
 outer proxy's address. The App release page builds the install links clinics get from it, and the
 welcome email adds a "Desktop app (Windows)" row with
-`${PUBLIC_BASE_URL}/api/version/download/latest/<install-windows*.zip>`. Unset, the page falls back
+`${PUBLIC_BASE_URL}/api/version/download/latest/<install-recita-windows*.zip>`. Unset, the page falls back
 to the browser's address with a warning and the email has no such row. It is deliberately separate
 from `FRONTEND_BASE_URL` and `ASSET_BASE_URL`, which stay internal. On an existing server add it to
 `/opt/task-protocoller/backend/.env` and restart. SMTP isn't
@@ -504,7 +504,7 @@ mounted and check `backup_runs`.
 
 ## Desktop app releases
 
-The desktop app's auto-updater calls two public routes (no auth): `GET /api/version/latest?platform=<p>`
+The desktop app (Recita)'s auto-updater calls two public routes (no auth): `GET /api/version/latest?platform=<p>`
 and `GET /api/version/download/<version>/<file>` (HEAD and Range supported). The backend only reads
 `RELEASES_PATH` (default `/srv/task-protocoller/releases`); a missing directory means "no release"
 (404). The component URLs in `/latest` are relative, so they resolve correctly whether the server is
@@ -546,7 +546,7 @@ the same link always fetches the newest bundle, directly and through the outer p
 nothing is published or the name is not an install bundle of the latest release.
 
 ```bash
-curl -sI http://192.168.122.183:10001/api/version/download/latest/install-windows-x64.zip   # 302, Location: ../<v>/install-windows-x64.zip
+curl -sI http://192.168.122.183:10001/api/version/download/latest/install-recita-windows-x64.zip   # 302, Location: ../<v>/install-recita-windows-x64.zip
 ```
 
 The admin **App release** page (`/#/app-release`, masters and users with the technical-details

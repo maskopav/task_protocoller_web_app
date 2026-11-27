@@ -156,8 +156,8 @@ describe('POST /users (createAdmin)', () => {
     const sentLink = () => sendAdminWelcomeEmail.mock.calls.at(-1)[1].appDownloadLink;
     const publishWindows = () => {
       fs.mkdirSync(path.join(root, '1.0.2'), { recursive: true });
-      fs.writeFileSync(path.join(root, '1.0.2', 'install-windows-x64.zip'), 'zip');
-      fs.writeFileSync(path.join(root, '1.0.2', 'install-linux-x64.tar.gz'), 'gz');
+      fs.writeFileSync(path.join(root, '1.0.2', 'install-recita-windows-x64.zip'), 'zip');
+      fs.writeFileSync(path.join(root, '1.0.2', 'install-recita-linux-x64.tar.gz'), 'gz');
     };
     beforeEach(() => {
       root = fs.mkdtempSync(path.join(os.tmpdir(), 'welcome-rel-'));
@@ -175,7 +175,7 @@ describe('POST /users (createAdmin)', () => {
       publishWindows();
       const res = await create();
       expect(res.status).toHaveBeenCalledWith(201);
-      expect(sentLink()).toBe('https://malenia.example/koubic/api/version/download/latest/install-windows-x64.zip');
+      expect(sentLink()).toBe('https://malenia.example/koubic/api/version/download/latest/install-recita-windows-x64.zip');
       expect(sendAdminWelcomeEmail.mock.calls.at(-1)[1].loginLink).toBe('https://example.org/app');
     });
 
@@ -186,7 +186,7 @@ describe('POST /users (createAdmin)', () => {
       expect(sentLink()).toBeUndefined();
 
       process.env.PUBLIC_BASE_URL = 'https://malenia.example/koubic';
-      fs.rmSync(path.join(root, '1.0.2', 'install-windows-x64.zip'));
+      fs.rmSync(path.join(root, '1.0.2', 'install-recita-windows-x64.zip'));
       expect((await create()).status).toHaveBeenCalledWith(201);
       expect(sentLink()).toBeUndefined();
       expect(sendAdminWelcomeEmail).toHaveBeenCalledTimes(2);

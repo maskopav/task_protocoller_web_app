@@ -32,7 +32,7 @@ function publish(version) {
   }));
   fs.writeFileSync(path.join(dir, 'app.zip'), APP);
   fs.writeFileSync(path.join(dir, 'app.zip.sha256'), `${sha(APP)}  app.zip\n`);
-  fs.writeFileSync(path.join(dir, 'install-linux-x64.tar.gz'), 'gzdata');
+  fs.writeFileSync(path.join(dir, 'install-recita-linux-x64.tar.gz'), 'gzdata');
   fs.writeFileSync(path.join(dir, 'private.txt'), 'nope');
   return dir;
 }
@@ -102,7 +102,7 @@ describe('GET /version/download/:version/:name', () => {
 
   it('content types for gz, json and sha256', async () => {
     const a = appFor();
-    expect((await request(a).get('/version/download/1.0.0/install-linux-x64.tar.gz')).headers['content-type']).toBe('application/gzip');
+    expect((await request(a).get('/version/download/1.0.0/install-recita-linux-x64.tar.gz')).headers['content-type']).toBe('application/gzip');
     expect((await request(a).get('/version/download/1.0.0/manifest-windows-x86_64.json')).headers['content-type']).toMatch(/^application\/json/);
     expect((await request(a).get('/version/download/1.0.0/app.zip.sha256')).headers['content-type']).toMatch(/^text\/plain/);
   });
@@ -152,27 +152,27 @@ describe('GET /version/download/:version/:name', () => {
 
 describe('GET /version/download/latest/:name', () => {
   it('404 when nothing is published', async () => {
-    const res = await request(appFor()).get('/version/download/latest/install-windows-x64.zip');
+    const res = await request(appFor()).get('/version/download/latest/install-recita-windows-x64.zip');
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ error: 'no such release artifact' });
   });
 
   it('302 with a relative Location to the latest release', async () => {
     publish('1.0.9'); publish('1.0.10');
-    fs.writeFileSync(path.join(root, '1.0.10', 'install-windows-x64.zip'), 'zipdata');
-    const res = await request(appFor()).get('/version/download/latest/install-windows-x64.zip').redirects(0);
+    fs.writeFileSync(path.join(root, '1.0.10', 'install-recita-windows-x64.zip'), 'zipdata');
+    const res = await request(appFor()).get('/version/download/latest/install-recita-windows-x64.zip').redirects(0);
     expect(res.status).toBe(302);
-    expect(res.headers.location).toBe('../1.0.10/install-windows-x64.zip');
+    expect(res.headers.location).toBe('../1.0.10/install-recita-windows-x64.zip');
     expect(res.headers['cache-control']).toBe('no-store');
   });
 
   it('the Location resolves to a downloadable versioned URL, also under a path prefix', async () => {
     publish('1.0.0');
     const a = appFor();
-    const res = await request(a).get('/version/download/latest/install-linux-x64.tar.gz').redirects(0);
-    expect(new URL(res.headers.location, 'https://malenia.example/koubic/api/version/download/latest/install-linux-x64.tar.gz').href)
-      .toBe('https://malenia.example/koubic/api/version/download/1.0.0/install-linux-x64.tar.gz');
-    const target = new URL(res.headers.location, 'http://h/version/download/latest/install-linux-x64.tar.gz').pathname;
+    const res = await request(a).get('/version/download/latest/install-recita-linux-x64.tar.gz').redirects(0);
+    expect(new URL(res.headers.location, 'https://malenia.example/koubic/api/version/download/latest/install-recita-linux-x64.tar.gz').href)
+      .toBe('https://malenia.example/koubic/api/version/download/1.0.0/install-recita-linux-x64.tar.gz');
+    const target = new URL(res.headers.location, 'http://h/version/download/latest/install-recita-linux-x64.tar.gz').pathname;
     const dl = await request(a).get(target);
     expect(dl.status).toBe(200);
     expect(dl.headers['content-length']).toBe('6');
@@ -180,17 +180,17 @@ describe('GET /version/download/latest/:name', () => {
 
   it('HEAD works', async () => {
     publish('1.0.0');
-    const res = await request(appFor()).head('/version/download/latest/install-linux-x64.tar.gz').redirects(0);
+    const res = await request(appFor()).head('/version/download/latest/install-recita-linux-x64.tar.gz').redirects(0);
     expect(res.status).toBe(302);
-    expect(res.headers.location).toBe('../1.0.0/install-linux-x64.tar.gz');
+    expect(res.headers.location).toBe('../1.0.0/install-recita-linux-x64.tar.gz');
   });
 
   it('404 for names that are not install bundles of the latest release', async () => {
     publish('1.0.0'); publish('1.1.0');
-    fs.writeFileSync(path.join(root, '1.0.0', 'install-windows-x64.zip'), 'old');
+    fs.writeFileSync(path.join(root, '1.0.0', 'install-recita-windows-x64.zip'), 'old');
     const a = appFor();
-    for (const name of ['install-windows-x64.zip', 'app.zip', 'manifest-windows-x86_64.json', 'private.txt',
-      'install-linux-x64.tar.gz.sha256', '..%2F1.0.0%2Finstall-windows-x64.zip', 'install-nothere.zip']) {
+    for (const name of ['install-recita-windows-x64.zip', 'app.zip', 'manifest-windows-x86_64.json', 'private.txt',
+      'install-recita-linux-x64.tar.gz.sha256', '..%2F1.0.0%2Finstall-recita-windows-x64.zip', 'install-nothere.zip']) {
       const res = await request(a).get(`/version/download/latest/${name}`).redirects(0);
       expect(res.status, name).toBe(404);
     }
@@ -198,7 +198,7 @@ describe('GET /version/download/latest/:name', () => {
 
   it('404 for the stable link with a trailing slash (relative Location would land one level too deep)', async () => {
     publish('1.1.0');
-    const res = await request(appFor()).get('/version/download/latest/install-linux-x64.tar.gz/').redirects(0);
+    const res = await request(appFor()).get('/version/download/latest/install-recita-linux-x64.tar.gz/').redirects(0);
     expect(res.status).toBe(404);
   });
 });

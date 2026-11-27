@@ -18,9 +18,9 @@ const release = {
   version: "1.0.2",
   publishedAt: "2026-11-13T09:30:00.000Z",
   bundles: [{
-    name: "install-windows-x64.zip", size: 157286400, sha256: SHA,
-    latestPath: "api/version/download/latest/install-windows-x64.zip",
-    versionedPath: "api/version/download/1.0.2/install-windows-x64.zip",
+    name: "install-recita-windows-x64.zip", size: 157286400, sha256: SHA,
+    latestPath: "api/version/download/latest/install-recita-windows-x64.zip",
+    versionedPath: "api/version/download/1.0.2/install-recita-windows-x64.zip",
   }],
 };
 
@@ -40,13 +40,13 @@ describe("AppReleasePage", () => {
     await show({ release, publicBaseUrl: "https://malenia.example/koubic" });
     expect($('[data-testid="apprelease-version"]').textContent).toBe("1.0.2");
     expect(view.container.textContent).toContain(formatDateTime(release.publishedAt, "en"));
-    const card = $('[data-testid="apprelease-bundle-install-windows-x64.zip"]');
+    const card = $('[data-testid="apprelease-bundle-install-recita-windows-x64.zip"]');
     expect(card.textContent).toContain("150.0 MB");
     expect(card.querySelector('[data-testid="apprelease-sha256"]').textContent).toBe(SHA);
     expect($('[data-testid="apprelease-stable-link"] .ui-copyfield-val').textContent)
-      .toBe("https://malenia.example/koubic/api/version/download/latest/install-windows-x64.zip");
+      .toBe("https://malenia.example/koubic/api/version/download/latest/install-recita-windows-x64.zip");
     const versioned = $('[data-testid="apprelease-versioned-link"]');
-    expect(versioned.getAttribute("href")).toBe("https://malenia.example/koubic/api/version/download/1.0.2/install-windows-x64.zip");
+    expect(versioned.getAttribute("href")).toBe("https://malenia.example/koubic/api/version/download/1.0.2/install-recita-windows-x64.zip");
     expect($('[data-testid="apprelease-no-public-base"]')).toBeNull();
   });
 
@@ -55,7 +55,7 @@ describe("AppReleasePage", () => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
     await show({ release, publicBaseUrl: "https://malenia.example/koubic/" });
     await act(async () => { $('[data-testid="apprelease-stable-link"] button').click(); });
-    expect(writeText).toHaveBeenCalledWith("https://malenia.example/koubic/api/version/download/latest/install-windows-x64.zip");
+    expect(writeText).toHaveBeenCalledWith("https://malenia.example/koubic/api/version/download/latest/install-recita-windows-x64.zip");
     expect(document.body.textContent).toContain("Copied");
   });
 
@@ -63,7 +63,7 @@ describe("AppReleasePage", () => {
     await show({ release, publicBaseUrl: null });
     const base = new URL(".", window.location.href.split("#")[0]).href.replace(/\/+$/, "");
     expect($('[data-testid="apprelease-stable-link"] .ui-copyfield-val').textContent)
-      .toBe(`${base}/api/version/download/latest/install-windows-x64.zip`);
+      .toBe(`${base}/api/version/download/latest/install-recita-windows-x64.zip`);
     expect($('[data-testid="apprelease-no-public-base"]').textContent).toContain("PUBLIC_BASE_URL is not set");
   });
 

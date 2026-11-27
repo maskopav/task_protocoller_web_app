@@ -18,8 +18,8 @@ describe("linkBase", () => {
 
 describe("joinLink", () => {
   it("joins with exactly one slash", () => {
-    expect(joinLink("https://h/koubic", "api/version/download/latest/install-windows-x64.zip"))
-      .toBe("https://h/koubic/api/version/download/latest/install-windows-x64.zip");
+    expect(joinLink("https://h/koubic", "api/version/download/latest/install-recita-windows-x64.zip"))
+      .toBe("https://h/koubic/api/version/download/latest/install-recita-windows-x64.zip");
     expect(joinLink("https://h/koubic/", "/api/x")).toBe("https://h/koubic/api/x");
   });
 });

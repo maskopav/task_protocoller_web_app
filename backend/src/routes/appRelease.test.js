@@ -41,8 +41,8 @@ function publish(version) {
   const dir = path.join(root, version);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'app.zip'), 'app');
-  fs.writeFileSync(path.join(dir, 'install-windows-x64.zip'), 'win-bundle');
-  fs.writeFileSync(path.join(dir, 'install-windows-x64.zip.sha256'), `${sha('win-bundle')}  install-windows-x64.zip\n`);
+  fs.writeFileSync(path.join(dir, 'install-recita-windows-x64.zip'), 'win-bundle');
+  fs.writeFileSync(path.join(dir, 'install-recita-windows-x64.zip.sha256'), `${sha('win-bundle')}  install-recita-windows-x64.zip\n`);
   const when = new Date('2026-11-13T09:30:00Z');
   fs.utimesSync(dir, when, when);
 }
@@ -59,9 +59,9 @@ describe('GET /app-release', () => {
         version: '1.0.2',
         publishedAt: '2026-11-13T09:30:00.000Z',
         bundles: [{
-          name: 'install-windows-x64.zip', size: 10, sha256: sha('win-bundle'),
-          latestPath: 'api/version/download/latest/install-windows-x64.zip',
-          versionedPath: 'api/version/download/1.0.2/install-windows-x64.zip',
+          name: 'install-recita-windows-x64.zip', size: 10, sha256: sha('win-bundle'),
+          latestPath: 'api/version/download/latest/install-recita-windows-x64.zip',
+          versionedPath: 'api/version/download/1.0.2/install-recita-windows-x64.zip',
         }],
       },
       publicBaseUrl: 'https://malenia.example/koubic',

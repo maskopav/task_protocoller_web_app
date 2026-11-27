@@ -6,7 +6,7 @@ vi.mock('./logger.js', () => ({ logToFile: vi.fn(), logFrontendToFile: vi.fn() }
 
 const { sendAdminWelcomeEmail } = await import('./emailService.js');
 
-const LINK = 'https://malenia.example/koubic/api/version/download/latest/install-windows-x64.zip';
+const LINK = 'https://malenia.example/koubic/api/version/download/latest/install-recita-windows-x64.zip';
 const base = { fullName: 'Ann', tempPassword: 'tmp-pw', loginLink: 'http://internal:10001' };
 
 beforeEach(() => { sendMail.mockReset().mockResolvedValue({}); });

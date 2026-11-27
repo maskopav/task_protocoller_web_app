@@ -109,7 +109,7 @@ export function appDownloadLink() {
   const base = (process.env.PUBLIC_BASE_URL || "").trim().replace(/\/+$/, "");
   if (!base) return undefined;
   try {
-    const bundle = createReleaseStore(releasesPath()).latestInstallBundle("windows");
+    const bundle = createReleaseStore(releasesPath()).latestInstallBundle("recita-windows");
     return bundle ? `${base}/api/version/download/latest/${encodeURIComponent(bundle.name)}` : undefined;
   } catch (err) {
     logToFile("WARN", "Welcome email: release lookup failed, no app link", { error: err.message });

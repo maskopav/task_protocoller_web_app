@@ -583,7 +583,7 @@ could not reach it, and so had no example button.
   next login, like `can_create_*`.
 - **Welcome email**: `sendAdminWelcomeEmail` takes an optional `appDownloadLink` and then shows a
   "Desktop app (Windows)" row (`common:email.appDownloadLabel`). `createAdmin` builds it as
-  `${PUBLIC_BASE_URL}/api/version/download/latest/<install-windows*>` and leaves it out when
+  `${PUBLIC_BASE_URL}/api/version/download/latest/<install-recita-windows*>` and leaves it out when
   `PUBLIC_BASE_URL` is unset, no Windows bundle is published, or the lookup fails. It never fails the
   user creation. Windows only.
 - **Frontend**: `pages/appRelease/AppReleasePage.jsx` at `/app-release` (route gated by

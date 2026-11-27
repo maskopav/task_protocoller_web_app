@@ -160,7 +160,7 @@ export function createReleaseStore(root) {
   }
 
   // The latest release's install bundle for one platform family, matched by
-  // name prefix: latestInstallBundle("windows") finds install-windows*.
+  // name prefix: latestInstallBundle("recita-windows") finds install-recita-windows*.
   // { version, name } (no hashing), or null.
   function latestInstallBundle(platformPrefix) {
     const version = latestRelease();
