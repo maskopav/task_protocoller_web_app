@@ -135,12 +135,10 @@
   "connection": {
     "title": "Computer verbinden",
     "hint": "Tragen Sie dies in der Desktop-App unter Einstellungen ein.",
-    "server": "Serveradresse",
     "token": "Zugangstoken",
     "show": "Anzeigen",
     "hide": "Verbergen",
     "rotate": "Token ersetzen…",
-    "askAdmin": "Den Zugangstoken erhalten Sie von Ihrem Administrator.",
     "rotateTitle": "Zugangstoken ersetzen?",
     "rotateWarning": "Jeder Computer mit dem alten Token erhält keine Updates mehr und kann nicht hochladen, bis Sie den neuen Token dort eintragen.",
     "rotateConfirm": "Token ersetzen",

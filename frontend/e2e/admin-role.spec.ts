@@ -156,7 +156,8 @@ test('an admin granted only a clinic still sees that clinic projects', async ({ 
   const detailRes = await request.get(`${BACKEND_URL}/sites/${sites[0].id}`, { headers });
   expect(detailRes.ok()).toBeTruthy();
   const detail = await detailRes.json();
-  expect(detail).not.toHaveProperty('access_token');
+  // The detail of an assigned clinic carries its token (to connect its computers); lists never do.
+  expect(typeof detail.access_token).toBe('string');
 
   const visibleIds = new Set(projects.map((p: Record<string, unknown>) => p.project_id));
   for (const p of detail.projects) {
