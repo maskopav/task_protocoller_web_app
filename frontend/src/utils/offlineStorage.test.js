@@ -58,3 +58,60 @@ describe('offlineStorage openDB timeout', () => {
     await assertion;
   });
 });
+
+// Session 640 (iOS Safari): IndexedDB refused to store the recording Blob and
+// the log showed only `null` -- tx.error is not set yet while the failed
+// put's error event runs. The rejection must carry the real cause, and an
+// abort must reject at once instead of waiting for the 20 s timeout.
+describe('saveRecordingLocally error reporting', () => {
+  function stubDbWithTransaction(tx) {
+    const fakeDb = { transaction: () => tx };
+    vi.stubGlobal('indexedDB', {
+      open: () => {
+        const req = { result: fakeDb };
+        queueMicrotask(() => req.onsuccess?.());
+        return req;
+      },
+    });
+    vi.stubGlobal('navigator', { storage: undefined });
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("rejects with the put request's own error while tx.error is still null", async () => {
+    const putError = Object.assign(new Error('Error preparing Blob/File data to be stored in object store'), { name: 'UnknownError' });
+    const putReq = { error: putError };
+    const tx = {
+      error: null,
+      objectStore: () => ({
+        put: () => {
+          queueMicrotask(() => tx.onerror?.());
+          return putReq;
+        },
+      }),
+    };
+    stubDbWithTransaction(tx);
+
+    await expect(saveRecordingLocally('sess1_task9', new Blob(['x']), { sessionId: 'sess1' }))
+      .rejects.toBe(putError);
+  });
+
+  it('rejects immediately on an abort that fires no error event (e.g. quota)', async () => {
+    const quotaError = Object.assign(new Error('quota'), { name: 'QuotaExceededError' });
+    const tx = {
+      error: quotaError,
+      objectStore: () => ({
+        put: () => {
+          queueMicrotask(() => tx.onabort?.());
+          return {};
+        },
+      }),
+    };
+    stubDbWithTransaction(tx);
+
+    await expect(saveRecordingLocally('sess1_task9', new Blob(['x']), { sessionId: 'sess1' }))
+      .rejects.toBe(quotaError);
+  });
+});

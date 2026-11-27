@@ -28,7 +28,7 @@ import { useWakeLock } from "../hooks/useWakeLock";
 import "./Pages.css";
 import { logger, setLogContext } from "../utils/frontendLogger";
 import { saveRecordingLocally, getPendingRecordingsForSession } from '../utils/offlineStorage';
-import { uploadInBackground, flushPendingRecordings } from '../utils/recordingUploadQueue';
+import { uploadInBackground, uploadWithoutLocalCopy, uploadUntilSaved, flushPendingRecordings } from '../utils/recordingUploadQueue';
 import { useNetworkStatus } from '../hooks/useNetworkStatus';
 import { getAudioGuidePath, getTaskCompletionAudioPath, getTopicAudioPath, buildAudioGuidePath } from '../utils/getAudioGuidePath';
 import { fetchWithTimeout } from '../utils/fetchWithTimeout';
@@ -986,14 +986,40 @@ export default function ParticipantInterfacePage() {
         return;
       }
    
-      await saveRecordingLocally(recordingId, blob, uploadMeta);
+      let savedLocally = false;
+      try {
+        await saveRecordingLocally(recordingId, blob, uploadMeta);
+        savedLocally = true;
+      } catch (err) {
+        // e.g. iOS Safari refusing to store a Blob in IndexedDB (session 640
+        // lost every recording this way). No local copy now -- upload below.
+        logger.error("Local save failed, uploading directly", err, {
+          taskIndex, isAttempt, recordingId, errorName: err?.name, errorMessage: err?.message,
+        });
+      }
 
-      // Not awaited: the blob is already safe in IDB above, and
-      // uploadInBackground swallows its own errors (keeping the record in IDB
-      // for flushPendingRecordings to retry) -- so a slow/stalled connection
-      // can no longer block the participant from moving to the next task.
-      if (navigator.onLine) {
-        uploadInBackground(recordingId, blob, uploadMeta, sessionId, taskIndex);
+      if (savedLocally) {
+        // Not awaited: the blob is already safe in IDB above, and
+        // uploadInBackground swallows its own errors (keeping the record in IDB
+        // for flushPendingRecordings to retry) -- so a slow/stalled connection
+        // can no longer block the participant from moving to the next task.
+        if (navigator.onLine) {
+          uploadInBackground(recordingId, blob, uploadMeta, sessionId, taskIndex);
+        }
+      } else if (isAttempt) {
+        // A failed mic-check attempt: one try, never block -- MicCheck may be
+        // showing its own dialog, and only one dialog can be open at a time.
+        uploadWithoutLocalCopy(blob, uploadMeta, sessionId, taskIndex).catch((err) =>
+          logger.error("Direct upload of mic-check attempt failed", err, { taskIndex }));
+      } else {
+        // No local copy, so the participant cannot move on until the data is
+        // on the server: every failure shows a "Try again" dialog and retries.
+        await uploadUntilSaved(blob, uploadMeta, sessionId, taskIndex, () => confirm({
+          infoOnly: true,
+          title: t("completion.saveFailedTitle", { ns: "common" }),
+          message: t("completion.saveFailedMessage", { ns: "common" }),
+          confirmText: t("completion.saveFailedRetry", { ns: "common" }),
+        }));
       }
 
       if (!isAttempt) {

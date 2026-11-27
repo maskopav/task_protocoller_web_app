@@ -61,6 +61,9 @@
       "uploading": "Uploading your responses — please keep this page open.",
       "offlineModalInfo": "Connect to internet",
       "offlineBrief": "Your responses will upload automatically once you're back online.",
+      "saveFailedTitle": "Your response could not be saved",
+      "saveFailedMessage": "Please check your internet connection and tap Try again. Do not close this page, or your response will be lost.",
+      "saveFailedRetry": "Try again",
       "finished": "completed!",
       "praises": [
         "Great job!",

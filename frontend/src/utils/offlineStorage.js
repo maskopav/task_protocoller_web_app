@@ -97,7 +97,7 @@ export async function saveRecordingLocally(id, blob, metadata) {
   const db = await openDB();
   return withTimeout(new Promise((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite');
-    tx.objectStore(STORE).put({
+    const req = tx.objectStore(STORE).put({
       id,
       blob,
       metadata,
@@ -105,7 +105,10 @@ export async function saveRecordingLocally(id, blob, metadata) {
       status: 'pending',  // 'pending' | 'uploaded'
     });
     tx.oncomplete = resolve;
-    tx.onerror    = () => reject(tx.error);
+    // tx.error is still null while the failed put's error event runs (the
+    // abort that sets it comes after) -- session 640 logged only `null`.
+    tx.onerror    = () => reject(req.error || tx.error || new Error('IndexedDB write failed'));
+    tx.onabort    = () => reject(tx.error || new Error('IndexedDB transaction aborted'));
   }), TRANSACTION_TIMEOUT_MS, `IndexedDB transaction timed out after ${TRANSACTION_TIMEOUT_MS / 1000}s`);
 }
 

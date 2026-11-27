@@ -50,6 +50,9 @@
     "uploading": "Odesíláme vaše odpovědi – nechte prosím tuto stránku otevřenou.",
     "offlineModalInfo": "Připojte se k internetu",
     "offlineBrief": "Jakmile budete znovu online, odpovědi se automaticky odešlou.",
+    "saveFailedTitle": "Odpověď se nepodařilo uložit",
+    "saveFailedMessage": "Zkontrolujte prosím připojení k internetu a klepněte na Zkusit znovu. Stránku nezavírejte, jinak se odpověď ztratí.",
+    "saveFailedRetry": "Zkusit znovu",
     "finished": "– hotovo!",
     "praises": [
       "Skvělá práce!",

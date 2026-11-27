@@ -23,6 +23,38 @@ import { logger } from './frontendLogger';
 // flushPendingRecordings() pass over the same still-pending record.
 const activeUploads = new Set();
 
+// Sends one task's data to the right endpoint. Throws on failure.
+async function sendToServer(blob, meta) {
+  if (meta.isSystemTask) {
+    // Do nothing API-wise
+  } else if (meta.isMicCheck && meta.isBlob) {
+    await uploadMicCheck(blob, meta);
+  } else if (meta.isBlob) {
+    await uploadRecording(blob, meta);
+  } else if (meta.isMicCheck) {
+    // Mic-check "skipped" event with no audio — nothing to persist to task_results.
+    // Progress (skipped, attempts) is captured via trackProgress below instead.
+  } else {
+    await saveTaskResult({
+      sessionId: meta.sessionId,
+      protocolTaskId: meta.protocolTaskId,
+      repeatIndex: meta.repeatIndex || 1,
+      payload: meta.payload,
+      // Overwrite the row the task already saved as it went (smell test)
+      ...(meta.replaceResult && { replace: true }),
+    });
+  }
+}
+
+function progressFor(meta) {
+  return {
+    action: meta.progressAction,
+    protocolTaskId: meta.protocolTaskId,
+    ...(meta.isAttemptOnly  && { snrScore: meta.snrScore }),
+    ...(!meta.isAttemptOnly && !meta.isMicCheck && { taskIndex: meta.taskOrder }),
+  };
+}
+
 /**
  * Uploads one recording (or non-blob task payload), and on success removes
  * it from IDB and reports progress. On failure, the record is left in IDB
@@ -34,35 +66,12 @@ export async function uploadInBackground(recordingId, blob, meta, sessionId, tas
   activeUploads.add(recordingId);
 
   try {
-    if (meta.isSystemTask) {
-      // Do nothing API-wise
-    } else if (meta.isMicCheck && meta.isBlob) {
-      await uploadMicCheck(blob, meta);
-    } else if (meta.isBlob) {
-      await uploadRecording(blob, meta);
-    } else if (meta.isMicCheck) {
-      // Mic-check "skipped" event with no audio — nothing to persist to task_results.
-      // Progress (skipped, attempts) is captured via trackProgress below instead.
-    } else {
-      await saveTaskResult({
-        sessionId: meta.sessionId,
-        protocolTaskId: meta.protocolTaskId,
-        repeatIndex: meta.repeatIndex || 1,
-        payload: meta.payload,
-        // Overwrite the row the task already saved as it went (smell test)
-        ...(meta.replaceResult && { replace: true }),
-      });
-    }
+    await sendToServer(blob, meta);
 
     await markRecordingStatus(recordingId, 'uploaded');
     await deleteLocalRecording(recordingId);
 
-    await trackProgress(sessionId, {
-      action: meta.progressAction,
-      protocolTaskId: meta.protocolTaskId,
-      ...(meta.isAttemptOnly  && { snrScore: meta.snrScore }),
-      ...(!meta.isAttemptOnly && !meta.isMicCheck && { taskIndex: meta.taskOrder }),
-    });
+    await trackProgress(sessionId, progressFor(meta));
     logger.info(`[BG Upload] task ${taskIndex} uploaded and removed from IDB ✓`);
 
   } catch (err) {
@@ -72,6 +81,43 @@ export async function uploadInBackground(recordingId, blob, meta, sessionId, tas
     });
   } finally {
     activeUploads.delete(recordingId);
+  }
+}
+
+/**
+ * For when saveRecordingLocally() failed (e.g. iOS Safari refusing to store
+ * a Blob in IndexedDB, session 640): there is no local copy, so this upload
+ * is the only one. Unlike uploadInBackground it THROWS when the data did not
+ * reach the server -- the caller must not let the participant move on.
+ * A failed progress report does not throw: the data itself is already saved,
+ * and retrying would upload the recording twice.
+ */
+export async function uploadWithoutLocalCopy(blob, meta, sessionId, taskIndex) {
+  await sendToServer(blob, meta);
+  try {
+    await trackProgress(sessionId, progressFor(meta));
+  } catch (err) {
+    logger.warn("Progress report failed after direct upload (data is saved)", err, { taskIndex });
+  }
+  logger.info(`[Direct Upload] task ${taskIndex} uploaded without a local copy ✓`);
+}
+
+/**
+ * Repeats uploadWithoutLocalCopy until it succeeds, awaiting waitForRetry()
+ * (the participant's "Try again" dialog) after each failure. Resolves only
+ * once the data is on the server, so the caller can't move on before that.
+ */
+export async function uploadUntilSaved(blob, meta, sessionId, taskIndex, waitForRetry) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await uploadWithoutLocalCopy(blob, meta, sessionId, taskIndex);
+      return;
+    } catch (err) {
+      logger.error("Direct upload failed, participant blocked until it succeeds", err, {
+        taskIndex, attempt, errorName: err?.name, errorMessage: err?.message,
+      });
+      await waitForRetry();
+    }
   }
 }
 

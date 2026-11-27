@@ -33,7 +33,7 @@ import { saveTaskResult } from '../api/taskResults';
 import { trackProgress } from '../api/sessions';
 import { getPendingRecordingsForSession, markRecordingStatus, deleteLocalRecording } from './offlineStorage';
 import { logger } from './frontendLogger';
-import { uploadInBackground, flushPendingRecordings } from './recordingUploadQueue';
+import { uploadInBackground, uploadWithoutLocalCopy, uploadUntilSaved, flushPendingRecordings } from './recordingUploadQueue';
 
 function blobMeta(overrides = {}) {
   return {
@@ -224,5 +224,91 @@ describe('flushPendingRecordings', () => {
 
     inFlight.resolve({ id: 'server-id' });
     await backgroundCall;
+  });
+});
+
+// Used only when saveRecordingLocally() failed (session 640: iOS Safari
+// refused to store the Blob in IndexedDB and every recording was lost,
+// because the upload ran only after the local save). There is no IDB copy,
+// so these must report failure to the caller instead of swallowing it.
+describe('uploadWithoutLocalCopy', () => {
+  it('uploads the recording and reports progress without touching IDB', async () => {
+    await uploadWithoutLocalCopy(new Blob(['x']), blobMeta(), 'sess1', 3);
+
+    expect(uploadRecording).toHaveBeenCalledTimes(1);
+    expect(trackProgress).toHaveBeenCalledWith('sess1', expect.objectContaining({
+      action: 'task_saved', protocolTaskId: 'pt1', taskIndex: 2,
+    }));
+    expect(markRecordingStatus).not.toHaveBeenCalled();
+    expect(deleteLocalRecording).not.toHaveBeenCalled();
+  });
+
+  it('routes a mic-check blob to uploadMicCheck', async () => {
+    await uploadWithoutLocalCopy(new Blob(['x']), blobMeta({ isMicCheck: true }), 'sess1', 7);
+
+    expect(uploadMicCheck).toHaveBeenCalledTimes(1);
+    expect(uploadRecording).not.toHaveBeenCalled();
+  });
+
+  it('throws when the upload fails, so the caller does not move on', async () => {
+    uploadRecording.mockRejectedValueOnce(new Error('network down'));
+
+    await expect(uploadWithoutLocalCopy(new Blob(['x']), blobMeta(), 'sess1', 3))
+      .rejects.toThrow('network down');
+    expect(trackProgress).not.toHaveBeenCalled();
+  });
+
+  it('does not throw when only the progress report fails (the data is already saved)', async () => {
+    trackProgress.mockRejectedValueOnce(new Error('progress endpoint down'));
+
+    await expect(uploadWithoutLocalCopy(new Blob(['x']), blobMeta(), 'sess1', 3))
+      .resolves.toBeUndefined();
+    expect(logger.warn).toHaveBeenCalled();
+  });
+});
+
+describe('uploadUntilSaved', () => {
+  it('uploads once and never asks to retry when the first attempt succeeds', async () => {
+    const waitForRetry = vi.fn(async () => true);
+
+    await uploadUntilSaved(new Blob(['x']), blobMeta(), 'sess1', 3, waitForRetry);
+
+    expect(uploadRecording).toHaveBeenCalledTimes(1);
+    expect(waitForRetry).not.toHaveBeenCalled();
+  });
+
+  it('keeps asking and retrying until the upload succeeds', async () => {
+    uploadRecording
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockRejectedValueOnce(new Error('offline'));
+    const waitForRetry = vi.fn(async () => true);
+
+    await uploadUntilSaved(new Blob(['x']), blobMeta(), 'sess1', 3, waitForRetry);
+
+    expect(waitForRetry).toHaveBeenCalledTimes(2);
+    expect(uploadRecording).toHaveBeenCalledTimes(3);
+    expect(logger.error).toHaveBeenCalledWith(
+      'Direct upload failed, participant blocked until it succeeds',
+      expect.any(Error),
+      expect.objectContaining({ taskIndex: 3, attempt: 2, errorMessage: 'offline' })
+    );
+  });
+
+  it('does not resolve while the participant has not tapped Try again', async () => {
+    uploadRecording.mockRejectedValueOnce(new Error('offline'));
+    const tap = deferred();
+    let done = false;
+
+    const running = uploadUntilSaved(new Blob(['x']), blobMeta(), 'sess1', 3, () => tap.promise)
+      .then(() => { done = true; });
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(done).toBe(false);            // blocked on the dialog
+    expect(uploadRecording).toHaveBeenCalledTimes(1);
+
+    tap.resolve(true);
+    await running;
+    expect(done).toBe(true);
+    expect(uploadRecording).toHaveBeenCalledTimes(2);
   });
 });
