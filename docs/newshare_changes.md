@@ -599,3 +599,19 @@ could not reach it, and so had no example button.
   `appReleaseLogic.test.js`.
 - **Deploy**: backend and frontend together (the page needs `/app-release`). Set `PUBLIC_BASE_URL`
   in the server's `.env` (see `container_deployment.md`).
+
+## Clinic access token for assigned users (2026-11-27)
+
+- **`GET /sites/:id`** now returns `access_token` to every user assigned to the clinic
+  (`user_sites`), not only to the master, so they can connect the clinic's computers themselves.
+  `siteRow()` in `controllers/siteController.js` takes `{ withToken }`; only `getSiteById` sets it.
+  A non-master's `GET /sites` list still never carries the token.
+- **Unchanged:** rotating (`PATCH /sites/:id` with `access_token`) is master-only, and MCP never
+  returns the token (`mcp/shape.js` whitelist; `mcpRead.test.js` scans for it).
+- **Consequence:** removing a user from a clinic does not invalidate a token they have already
+  seen. The master rotates it if that matters; every computer then needs the new token.
+- **Frontend:** the Computers tab shows the masked token with Show/Copy to everyone who gets it;
+  "Replace token…" only for the master. The unused Server address row, `utils/serverAddress.js` and
+  the `connection.server` / `connection.askAdmin` texts are removed.
+- **Tests:** `siteController.test.js`, `ClinicComputersTab.test.jsx`, e2e `clinics-ui.spec.ts` and
+  `admin-role.spec.ts`.

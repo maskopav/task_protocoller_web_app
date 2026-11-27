@@ -75,7 +75,8 @@ computers I see      = computers of clinics I see; unassigned/quarantined: maste
 | Toggle "runs at" for a study and clinic | master, or an editor of the study who **also sees that clinic** |
 | Create a clinic | master, or a user with `can_create_sites`. The creator is assigned to it automatically. |
 | Edit a clinic (name, contacts, desktop settings) | master, or the clinic's creator (unchanged) |
-| Show or rotate the access token | master only (unchanged: the token is returned only to master) |
+| See and copy the access token | master, and every user assigned to the clinic (only on the clinic detail; the clinics list carries it for master only). Changed 2026-11-27. |
+| Rotate (replace) the access token | master only. Removing a user from a clinic does **not** invalidate a token they have seen: rotate it if that matters. |
 | Assign clinics to users, set the `can_create_*` flags, create users | master only |
 | Rename a computer, or assign an unassigned computer to a clinic | master only (unchanged) |
 | Browse the protocol library, and add an entry to a study | anyone who may write protocols: master, users with `can_create_projects`, and editors of at least one study. Adding needs edit rights on the target study. |
@@ -270,8 +271,8 @@ The functionality stays as it is. The layout changes to a workspace:
     - An editor of a study can remove it from this clinic (with confirmation), or add one of their studies here.
   - **Computers:**
     - **Connection** card:
-      - Master sees the server URL and the access token, masked with "Show" and "Copy". The rotate action carries a warning: "Every computer using the old token stops receiving updates."
-      - Non-master sees the line "Ask your administrator for the access token."
+      - Everyone assigned to the clinic sees the access token, masked, with "Show" and "Copy". There is no server URL row: the desktop app does not use it.
+      - Only the master gets "Replace token…". It carries a warning: "Every computer using the old token stops receiving updates."
     - **Computers** table: Name (rename for master), App version, **Config** (the config version the computer last received, "—" if none; the time it received it is the tooltip; F-087), Last seen (relative), Status (Healthy / Waiting / Silent / Failing / **Needs assignment**), Pending uploads.
     - Rejected uploads are not counted as uploads (F-045).
   - **Recordings:** the Recordings table, pre-filtered to this clinic.
