@@ -1,9 +1,9 @@
-# Frontend - TaskProtocoller Web App
+# Frontend – Recita Studio
 
 A modular, multilingual **React platform for standardized voice and cognitive task protocols**. Combines recording, translation, and configurable protocol management for research and clinical workflows.
 
 ## Overview
-**TaskProtocoller** is a full framework for guided voice tasks.
+**Recita Studio** is the web app where studies and task protocols are set up for the Recita desktop app.
 It supports dynamic parameters, multilingual translations, and configurable task protocols.
 It communicates with the backend API to store, retrieve, and edit protocol definitions.
 It consists of two main parts (interfaces):

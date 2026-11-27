@@ -36,7 +36,7 @@
     "wrong_project": "Dieses Protokoll gehört zu einer anderen Studie."
   },
   "adminLogin": {
-    "title": "Willkommen beim TaskProtocoller",
+    "title": "Willkommen bei Recita Studio",
     "errorGeneric": "Ungültige E-Mail-Adresse oder ungültiges Passwort. Bitte versuchen Sie es erneut.",
     "errorConnection": "Es konnte keine Verbindung zum Server hergestellt werden. Bitte prüfen Sie Ihre Internetverbindung.",
     "errorDeactivated": "Ihr Konto wurde deaktiviert. Bitte wenden Sie sich an den Hauptadministrator (pavlamaskova6@gmail.com).",

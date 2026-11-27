@@ -1,6 +1,8 @@
-# TaskProtocoller Web App
+# Recita Studio
 
-**TaskProtocoller** is a comprehensive, modular platform designed for research and clinical studies. Researchers design task protocols and manage projects in the web app; the protocols are performed at **sites** (clinics) by an external specialized desktop application, which fetches its configuration from this backend.
+**Recita Studio** (the web part of Recita) is a comprehensive, modular platform designed for research and clinical studies. Researchers design task protocols and manage projects in the web app; the protocols are performed at **sites** (clinics) by the **Recita** desktop application, which fetches its configuration from this backend.
+
+> Internal identifiers (repo, database, server paths, systemd/nginx units) still use the old name `task_protocoller` / `task-protocoller`. That is intentional: only user-facing text was renamed.
 
 
 
@@ -12,7 +14,7 @@ The platform is built to define and distribute a wide range of assessments, incl
 * **Visual & Cognitive**: Farnsworth D-15 Dichotomous Test.
 * **Motoric Testing**: 
 
-### Why Use TaskProtocoller?
+### Why Use Recita Studio?
 * **Consistency**: Standardized task wording and instructions across different studies and languages.
 * **Flexibility**: Administrators can adjust specific task parameters (duration, phonemes, topics) without touching the code.
 * **Transparency**: Configuration-driven and type-safe architecture ensures reproducible results.

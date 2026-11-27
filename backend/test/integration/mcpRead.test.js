@@ -143,7 +143,7 @@ describe.skipIf(!dbUp)("MCP endpoint", () => {
         protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" },
       });
       expect(init.status).toBe(200);
-      expect(init.body.result.serverInfo.name).toBe("task-protocoller");
+      expect(init.body.result.serverInfo.name).toBe("recita-studio");
       expect(init.headers["mcp-session-id"]).toBeUndefined();
 
       const list = await rpc(w.tokens.clin, "tools/list");

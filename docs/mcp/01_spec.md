@@ -228,16 +228,16 @@ A **leakage test** (§8) seeds sentinel strings into every dropped field, then d
 
 ```bash
 # Claude Code
-claude mcp add --transport http task-protocoller https://<host>/koubic/api/mcp \
+claude mcp add --transport http recita-studio https://<host>/koubic/api/mcp \
   --header "Authorization: Bearer tpm_…"
 ```
 
 ```jsonc
 // VS Code (GitHub Copilot agent mode) — .vscode/mcp.json
 {
-  "inputs": [{ "id": "tp-token", "type": "promptString", "password": true, "description": "Task Protocoller MCP token" }],
+  "inputs": [{ "id": "tp-token", "type": "promptString", "password": true, "description": "Recita Studio MCP token" }],
   "servers": {
-    "task-protocoller": {
+    "recita-studio": {
       "type": "http",
       "url": "https://<host>/koubic/api/mcp",
       "headers": { "Authorization": "Bearer ${input:tp-token}" }

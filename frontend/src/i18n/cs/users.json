@@ -75,7 +75,7 @@
     "mcpHint": "Osobní přístupové tokeny pro Claude Code, Copilot a podobné nástroje; stejná práva jako na webu"
   },
   "auth": {
-    "brand": "TaskProtocoller",
+    "brand": "Recita Studio",
     "loginTitle": "Přihlášení",
     "purpose": "Nastavujte studie a prohlížejte záznamy z počítačů na klinikách."
   },

@@ -50,7 +50,7 @@ const transporter = nodemailer.createTransport({
 async function sendEmail({ to, subject, html, attachments = [], lang = "en" }) {
   try {
     const info = await transporter.sendMail({
-      from: `"TaskProtocoller" <${process.env.SMTP_USER}>`,
+      from: `"Recita Studio" <${process.env.SMTP_USER}>`,
       to,
       subject,
       html,

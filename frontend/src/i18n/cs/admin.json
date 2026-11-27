@@ -36,7 +36,7 @@
     "wrong_project": "Tento protokol patří do jiné studie."
   },
   "adminLogin": {
-    "title": "Vítejte v TaskProtocolleru",
+    "title": "Vítejte v aplikaci Recita Studio",
     "errorGeneric": "Neplatný e-mail nebo heslo. Zkuste to prosím znovu.",
     "errorConnection": "Nepodařilo se připojit k serveru. Zkontrolujte připojení k internetu.",
     "errorDeactivated": "Váš účet byl deaktivován. Obraťte se prosím na hlavního administrátora (pavlamaskova6@gmail.com).",

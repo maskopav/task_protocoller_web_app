@@ -4,7 +4,7 @@ import { API_BASE } from "../../api/apiClient";
 
 export const EXPIRY_OPTIONS = [30, 90, 365];
 export const DEFAULT_EXPIRY = 90;
-export const SERVER_NAME = "task-protocoller";
+export const SERVER_NAME = "recita-studio";
 const TOKEN_PLACEHOLDER = "tpm_…";
 
 /**
@@ -20,7 +20,7 @@ export function mcpEndpoint(apiBase = API_BASE, href = typeof window === "undefi
 /** Setup snippets per client. `token` defaults to a placeholder so nothing secret is shown by default. */
 export function clientSnippets(endpoint, token = TOKEN_PLACEHOLDER) {
   const vscode = {
-    inputs: [{ id: "tp-token", type: "promptString", password: true, description: "Task Protocoller MCP token" }],
+    inputs: [{ id: "tp-token", type: "promptString", password: true, description: "Recita Studio MCP token" }],
     servers: { [SERVER_NAME]: { type: "http", url: endpoint, headers: { Authorization: "Bearer ${input:tp-token}" } } },
   };
   // mcp-remote bridges clients that only start local (stdio) servers. The header

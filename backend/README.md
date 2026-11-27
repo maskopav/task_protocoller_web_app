@@ -1,4 +1,4 @@
-# Backend – TaskProtocoller Web App
+# Backend – Recita Studio
 
 This backend module initializes and manages the database for the **React Voice Recorder & Admin Task Editor** app.  
 It connects to a MariaDB database and automatically runs SQL scripts to populate base tables (`task_types`, `tasks`).

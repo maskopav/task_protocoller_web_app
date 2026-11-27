@@ -11,10 +11,10 @@ import { logToFile } from "../utils/logger.js";
 
 const ERROR_DETAIL_KEYS = ["index", "question", "detail", "max", "currentVersion"];
 
-export const SERVER_INFO = { name: "task-protocoller", version: "1.0.0" };
+export const SERVER_INFO = { name: "recita-studio", version: "1.0.0" };
 
 const INSTRUCTIONS =
-  "Task Protocoller: studies, clinics, protocols and voice/video recordings of a clinical research platform. " +
+  "Recita Studio: studies, clinics, protocols and voice/video recordings of a clinical research platform; recordings come from the Recita desktop app at clinics. " +
   "Terms: study = project, clinic = site, recording = upload session, computer = recording device. " +
   "You act as one user and see exactly what that user sees in the web app. " +
   "Participants appear only as patient code and visit number; never ask for or write other identifying details.";

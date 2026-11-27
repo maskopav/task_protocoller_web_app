@@ -73,7 +73,7 @@
     "mcpHint": "Personal access tokens for Claude Code, Copilot and similar tools; same rights as in the web"
   },
   "auth": {
-    "brand": "TaskProtocoller",
+    "brand": "Recita Studio",
     "loginTitle": "Sign in",
     "purpose": "Set up studies and review recordings from clinic computers."
   },
