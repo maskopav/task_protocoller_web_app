@@ -23,7 +23,18 @@ const preloadImage = (src) => new Promise((resolve, reject) => {
     img.src = src;
 });
 
-const SDMTTask = ({ taskParams, onComplete, isUploading, onTaskActiveChange, onAudioEvent, audioGuideEnabled = true }) => {
+// Where a tap that missed the number buttons landed. Keypad taps are the only
+// ones the result records, so without this a participant tapping the symbol
+// key looks the same in the data as one who stopped tapping.
+const describeMissedTap = (el) => {
+    const keyItem = el.closest('.sdmt-key-item');
+    if (keyItem) return { area: 'reference_key', keyDigit: Number(keyItem.dataset.digit) };
+    if (el.closest('.sdmt-active-symbol-container')) return { area: 'symbol' };
+    if (el.closest('.sdmt-keypad')) return { area: 'keypad_gap' };
+    return { area: 'other' };
+};
+
+const SDMTTask = ({ taskParams, onComplete, isUploading, onTaskActiveChange, onAudioEvent, onLogEvent, audioGuideEnabled = true }) => {
     const { t, i18n } = useTranslation("tasks", "common");
     const { confirm } = useContext(ConfirmDialogContext);
     const [justFinished, triggerFinishCooldown] = useActionCooldown(500);
@@ -52,7 +63,6 @@ const SDMTTask = ({ taskParams, onComplete, isUploading, onTaskActiveChange, onA
         results,
         startGame,
         handleTap,
-        stopGame,
         resetGame,
     } = useSDMTLogic(duration, symbolOrdering, repeatIndex);
 
@@ -77,6 +87,19 @@ const SDMTTask = ({ taskParams, onComplete, isUploading, onTaskActiveChange, onA
             }
         }
     }, [gameState, onTaskActiveChange, onAudioEvent]);
+
+    // ── Log taps outside the number buttons while the test runs ─────────
+    useEffect(() => {
+        if (gameState !== 'playing' || !onLogEvent) return;
+        const handlePointerDown = (e) => {
+            if (!(e.target instanceof Element) || e.target.closest('.sdmt-keypad-btn')) return;
+            // null during the 200 ms blank between symbols, when nothing is on screen
+            const shownSymbol = isSymbolVisible ? currentSymbol : null;
+            onLogEvent('sdmt_off_keypad_tap', { ...describeMissedTap(e.target), shownSymbol });
+        };
+        document.addEventListener('pointerdown', handlePointerDown);
+        return () => document.removeEventListener('pointerdown', handlePointerDown);
+    }, [gameState, isSymbolVisible, currentSymbol, onLogEvent]);
 
     // ── Preload all symbol images (key table + displayed symbol use the same set)
     useEffect(() => {
@@ -110,7 +133,7 @@ const SDMTTask = ({ taskParams, onComplete, isUploading, onTaskActiveChange, onA
             }
         };
         showDemoDialog();
-    }, [gameState, confirm, t]);
+    }, [gameState, confirm, t, audioGuideEnabled, i18n.language]);
 
     const playTapSound = () => {
         try {
@@ -134,7 +157,7 @@ const SDMTTask = ({ taskParams, onComplete, isUploading, onTaskActiveChange, onA
 
             osc.start(ctx.currentTime);
             osc.stop(ctx.currentTime + 0.09);
-        } catch (_) { /* silently ignore if AudioContext unavailable */ }
+        } catch { /* silently ignore if AudioContext unavailable */ }
     };
 
     // ── Derived values ────────────────────────────────────────────────
@@ -154,7 +177,7 @@ const SDMTTask = ({ taskParams, onComplete, isUploading, onTaskActiveChange, onA
             {referenceMap.map((symbolId, index) => {
                 const digit = index + 1;
                 return (
-                    <div key={`key-${digit}`} className="sdmt-key-item">
+                    <div key={`key-${digit}`} className="sdmt-key-item" data-digit={digit}>
                         <img
                             src={symbolSrc(symbolId)}
                             alt={`Symbol ${symbolId}`}

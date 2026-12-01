@@ -1285,6 +1285,7 @@ export default function ParticipantInterfacePage() {
           isUploading={isUploading}
           onTaskActiveChange={setIsRecordingActive}
           onAudioEvent={handleRecorderAudioEvent}
+          onLogEvent={logInteraction}
           audioGuideEnabled={useAudioGuide}
         />
       );

@@ -113,6 +113,50 @@ describe("SDMTTask — reload/resume behavior", () => {
   });
 });
 
+describe("SDMTTask — taps outside the number keypad", () => {
+  beforeEach(() => {
+    window.AudioContext = FakeAudioContext;
+    window.Image = FakeImage;
+    imageOutcome = "load";
+    confirm.mockClear().mockResolvedValue(true);
+  });
+
+  afterEach(() => {
+    window.Image = OriginalImage;
+    vi.useRealTimers();
+  });
+
+  const tap = (el) => act(() => el.dispatchEvent(new Event("pointerdown", { bubbles: true })));
+
+  it("logs taps that miss the number buttons during a run, with where they landed", async () => {
+    const onLogEvent = vi.fn();
+    const t = renderTask({ onLogEvent });
+    await t.mount();
+
+    tap(document.body); // not running yet
+    expect(onLogEvent).not.toHaveBeenCalled();
+
+    vi.useFakeTimers();
+    act(() => t.container.querySelector(".btn-start").click());
+    tap(document.body); // during the 200 ms blank before the first symbol
+    act(() => vi.advanceTimersByTime(200)); // first symbol appears
+
+    tap(t.container.querySelector('.sdmt-key-item[data-digit="3"] img'));
+    const numberBtn = t.container.querySelector(".sdmt-keypad-btn");
+    tap(numberBtn); // a real answer, recorded by the result instead
+    act(() => numberBtn.click());
+    tap(document.body);
+
+    expect(onLogEvent.mock.calls).toEqual([
+      ["sdmt_off_keypad_tap", { area: "other", shownSymbol: null }],
+      ["sdmt_off_keypad_tap", { area: "reference_key", keyDigit: 3, shownSymbol: expect.any(Number) }],
+      ["sdmt_off_keypad_tap", { area: "other", shownSymbol: null }], // blank again after the answer
+    ]);
+
+    t.unmount();
+  });
+});
+
 describe("SDMTTask — symbol preloading gate", () => {
   beforeEach(() => {
     window.AudioContext = FakeAudioContext;
