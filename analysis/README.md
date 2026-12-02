@@ -10,6 +10,7 @@ python analysis/build_dataset.py                      # data/*.zip -> data/combi
 python analysis/build_dataset.py --data-dir D:/exports --out-dir D:/tables
 python -m unittest analysis/test_build_dataset.py      # tests
 python analysis/demographics.py                        # gender + age charts from sessions.csv
+python analysis/feedback.py                            # feedback ratings + enjoyed / frustrating tasks
 ```
 
 Put every export zip in `data/` and run it again whenever a new export
