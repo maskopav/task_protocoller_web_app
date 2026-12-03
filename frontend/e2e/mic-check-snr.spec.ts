@@ -92,14 +92,21 @@ async function runMicCheck(page: Page) {
   await page.waitForURL(/#\/participant\/interface$/, { timeout: 20_000 });
 
   // Step through whatever comes before the mic check: a "Welcome back" dialog
-  // (the seeded session resumes in later tests), the volume check, consent.
+  // (the seeded session resumes in later tests), the Welcome screen, "Are you
+  // really on a smartphone?" (always asked: the test browser is Desktop
+  // Chrome), the volume check, consent. The dialog first, as it covers the
+  // screen below it.
   const start = page.locator('.btn-start');
-  const welcomeBack = page.getByRole('button', { name: 'Continue' });
+  const welcomeBack = page.getByRole('button', { name: 'Continue', exact: true });
+  const deviceCheck = page.getByRole('button', { name: 'Yes', exact: true });
+  const welcome = page.getByText('Welcome to neuroSHARE Remote');
   const volumeOption = page.getByRole('button', { name: '32', exact: true });
   const consent = page.getByText('E2E test consent text');
-  for (let step = 0; step < 6 && !(await start.isVisible()); step++) {
-    await Promise.race([start, welcomeBack, volumeOption, consent].map((l) => l.waitFor({ timeout: 10_000 })));
+  for (let step = 0; step < 8 && !(await start.isVisible()); step++) {
+    await Promise.race([start, welcomeBack, deviceCheck, welcome, volumeOption, consent].map((l) => l.waitFor({ timeout: 10_000 })));
     if (await welcomeBack.isVisible()) await welcomeBack.click();
+    else if (await deviceCheck.isVisible()) await deviceCheck.click();
+    else if (await welcome.isVisible()) await page.locator('.btn-next').click();
     else if (await volumeOption.isVisible()) {
       await volumeOption.click();
       await page.locator('.btn-next').click();

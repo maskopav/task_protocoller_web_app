@@ -158,6 +158,12 @@
   "welcome": {
     "title": "Vítejte v neuroSHARE Remote"
   },
+  "deviceCheck": {
+    "computer": "Zdá se, že máte studii otevřenou na <strong>počítači</strong>, ale je určena pro chytrý telefon. Jste opravdu na telefonu?",
+    "tablet": "Zdá se, že máte studii otevřenou na <strong>tabletu</strong>, ale je určena pro chytrý telefon. Jste opravdu na telefonu?",
+    "scanQr": "Naskenujte tento QR kód telefonem a pokračujte tam.",
+    "qrLabel": "QR kód s odkazem na studii"
+  },
   "volumeCheck": {
     "instructions": "Prosíme <strong>nastavte hlasitost</strong> tak, abyste zřetelně slyšeli zvukovou nahrávku. Poté vyberte číslo, které uslyšíte."
   },

@@ -75,6 +75,8 @@ async function completeQuestionnaire(page: Page) {
 }
 
 test('participant completes a full protocol run: consent, mic check, voice task, cognitive task, questionnaire', async ({ page }) => {
+  // Mic check alone records for ~12 s; the default 30 s doesn't fit the whole run.
+  test.setTimeout(90_000);
   // MicCheck's "muted" dead-end uses a native window.confirm() — auto-accept
   // every dialog for the whole test so that path can't hang it.
   page.on('dialog', (dialog) => dialog.accept());
@@ -88,7 +90,14 @@ test('participant completes a full protocol run: consent, mic check, voice task,
   // requires state only the Loader provides.
   await page.waitForURL(/#\/participant\/interface$/, { timeout: 20_000 });
 
-  // 1. Volume check (always first, system task) — any option unlocks Next.
+  // 1. Welcome screen, then "Are you really on a smartphone?" (always asked:
+  // the test browser is Desktop Chrome).
+  await expect(page.getByText('Welcome to neuroSHARE Remote')).toBeVisible({ timeout: 10_000 });
+  await page.locator('.btn-next').click();
+  await page.getByRole('button', { name: 'Yes', exact: true }).click({ timeout: 10_000 });
+  await page.waitForTimeout(500); // transition lock, see below
+
+  // Volume check — any option unlocks Next.
   await page.getByRole('button', { name: '32', exact: true }).click();
   await page.locator('.btn-next').click();
 

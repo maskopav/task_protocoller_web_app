@@ -605,7 +605,7 @@ LEFT JOIN (
                         jt.seq,
                         CAST(REPLACE(REPLACE(jt.event_timestamp, 'T', ' '), 'Z', '') AS DATETIME(3)) AS event_at,
                         jt.action = 'is_resumed' AS is_return,
-                        jt.action NOT IN ('task_opened', 'is_resumed', 'vision_step', 'auto_play_story') AS is_click
+                        jt.action NOT IN ('task_opened', 'is_resumed', 'vision_step', 'auto_play_story', 'device_check') AS is_click
                     FROM sessions sess
                     JOIN JSON_TABLE(sess.progress, '$[*]' COLUMNS (
                         seq FOR ORDINALITY,

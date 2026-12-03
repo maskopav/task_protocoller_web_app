@@ -14,6 +14,8 @@ import { InfoPage, ConsentPage } from "../components/IntroComponents/IntroCompon
 import Identifiers from "../components/Identifiers/Identifiers";
 import MicCheck from "../components/Recorder/MicCheck";
 import WelcomeScreen from "../components/WelcomeScreen/WelcomeScreen";
+import DeviceCheckScreen from "../components/DeviceCheck/DeviceCheckScreen";
+import { detectDevice } from "../utils/deviceDetection";
 import VolumeCheck from "../components/VolumeCheck/VolumeCheck";
 import AudioGuideIntro from "../components/AudioGuideIntro/AudioGuideIntro";
 import BookingStep from "../components/Booking/BookingStep";
@@ -166,6 +168,15 @@ export default function ParticipantInterfacePage() {
   const accessToken = location.state?.token;
   const sessionId = location.state?.sessionId;
 
+  // Smartphone check (utils/deviceDetection.js), logged on every page open.
+  // On a computer or tablet, DeviceCheckScreen stands in for the first task
+  // until the participant answers that they are on a smartphone after all
+  // (remembered for this tab).
+  const [device] = useState(detectDevice);
+  const deviceKey = `deviceConfirmed:${sessionId}`;
+  const [deviceConfirmed, setDeviceConfirmed] = useState(() => !!sessionStorage.getItem(deviceKey));
+  const askDevice = device.kind !== "phone" && !deviceConfirmed && !testingMode && !editingMode;
+
   // Restore protocol in context
   useEffect(() => {
     if (protocolData && !selectedProtocol) {
@@ -207,6 +218,9 @@ export default function ParticipantInterfacePage() {
       logInteraction("language_switched", { lang: protocolData?.language || "unknown" });
       sessionStorage.removeItem("justSwitchedLanguage"); 
     }
+
+    // Last: the Fieldwork view looks for is_resumed among the first events of a return
+    logInteraction("device_check", { ...device, alreadyConfirmed: deviceConfirmed });
   }, []); 
 
 
@@ -541,6 +555,8 @@ export default function ParticipantInterfacePage() {
 
   // Define your tasks and audio hook FIRST
   const rawTask = runtimeTasks[taskIndex];
+  // Not on the Welcome screen (its tap comes first) nor the booking step
+  const showDeviceCheck = askDevice && !!rawTask && !["welcome", "followup_booking"].includes(rawTask.type);
 
   // Whether this is the first "vision" task the participant reaches this session —
   // VisionTaskWrapper uses it to only ask the screen/environment setup checklist once.
@@ -1092,6 +1108,21 @@ export default function ParticipantInterfacePage() {
         />
       );
     }
+
+    if (showDeviceCheck) {
+      return (
+        <DeviceCheckScreen
+          kind={device.kind}
+          token={accessToken}
+          onAnswer={(onPhone) => {
+            logInteraction("device_check_answered", { kind: device.kind, onPhone });
+            if (!onPhone) return; // the screen shows the QR code instead
+            sessionStorage.setItem(deviceKey, device.kind);
+            setDeviceConfirmed(true);
+          }}
+        />
+      );
+    }
     
     // Render Follow-up Booking (always the last step, when enabled)
     if (rawTask.type === "followup_booking") {
@@ -1392,7 +1423,7 @@ export default function ParticipantInterfacePage() {
                 ref={generalGuideRef}
                 src={headerGeneralAudioSrc}
                 playTrigger={playTrigger}
-                isRecordingActive={isRecordingActive || isAwaitingPermission || isDialogOpen}
+                isRecordingActive={isRecordingActive || isAwaitingPermission || isDialogOpen || showDeviceCheck}
                 onEnded={handleGeneralGuideEnded}
                 playOnMount={false}
               />
@@ -1400,7 +1431,7 @@ export default function ParticipantInterfacePage() {
                 ref={topicGuideRef}
                 src={headerTopicAudioSrc}
                 playTrigger={topicPlayTrigger}
-                isRecordingActive={isRecordingActive || isAwaitingPermission || isDialogOpen}
+                isRecordingActive={isRecordingActive || isAwaitingPermission || isDialogOpen || showDeviceCheck}
                 playOnMount={false}
               />
             </div>

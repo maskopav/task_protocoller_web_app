@@ -189,6 +189,12 @@
     "welcome": {
       "title": "Welcome to neuroSHARE Remote"
     },
+    "deviceCheck": {
+      "computer": "It seems you opened this study on a <strong>computer</strong>, but it is meant for a smartphone. Are you really on a smartphone?",
+      "tablet": "It seems you opened this study on a <strong>tablet</strong>, but it is meant for a smartphone. Are you really on a smartphone?",
+      "scanQr": "Scan this QR code with your phone and continue there.",
+      "qrLabel": "QR code with the link to the study"
+    },
     "volumeCheck": {
       "title": "Audio Volume Setup",
       "instructions": "Please <strong>adjust your device's volume</strong> until you can hear the message clearly. Then, select the number you hear."
