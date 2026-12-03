@@ -20,7 +20,7 @@ export const INSTALL_RE = /^install-.+\.(zip|tar\.gz|dmg)$/;
 // does not match is omitted from the response (the component itself is still served):
 // the version is informational for the updater, and dropping a usable artifact over a
 // malformed label would be the less safe failure.
-export const COMPONENT_VERSION_RE = /^[A-Za-z0-9._-]{1,64}$/;
+export const COMPONENT_VERSION_RE = /^[A-Za-z0-9._+-]{1,64}$/;
 
 // Where the releases live unless RELEASES_PATH says otherwise. Shared by the
 // public version API, the admin App release page and the welcome email.

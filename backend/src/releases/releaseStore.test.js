@@ -85,16 +85,17 @@ describe('componentsFor', () => {
       { id: 'r2', target: 'runtime', artifact: 'r2.zip', version: '21.0.4_7-ga' },
       { id: 'r3', target: 'runtime', artifact: 'r3.zip', version: 21 },
       { id: 'r4', target: 'runtime', artifact: 'r4.zip', version: '../x' },
+      { id: 'r6', target: 'runtime', artifact: 'r6.zip', version: 'a b' },
       { id: 'r5', target: 'runtime', artifact: 'r5.zip', version: 'a'.repeat(65) },
     ] });
     expect(dir).toBeTruthy();
     const out = createReleaseStore(root).componentsFor('1.0.0', 'windows-x86_64');
     const byId = Object.fromEntries(out.map((c) => [c.id, c]));
     expect(Object.keys(byId.app)).toEqual(['id', 'target', 'url', 'checksum']);
-    expect('version' in byId.runtime).toBe(false); // '+' is not in the allowed set
+    expect(byId.runtime.version).toBe('21.0.4+7'); // JDK-style build suffix is kept
     expect(byId.r2.version).toBe('21.0.4_7-ga');
-    for (const id of ['r3', 'r4', 'r5']) expect('version' in byId[id]).toBe(false);
-    expect(out).toHaveLength(6);
+    for (const id of ['r3', 'r4', 'r5', 'r6']) expect('version' in byId[id]).toBe(false);
+    expect(out).toHaveLength(7);
   });
 
   it('serves a valid version (e.g. 21.0.4)', () => {
