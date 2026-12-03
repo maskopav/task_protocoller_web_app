@@ -51,6 +51,29 @@ arrives. A session that appears in several exports is read from the newest one.
 - **Timing**: from the first click to the last saved task, breaks included.
   `longest_pause_min` and `n_resumes` show where a session was interrupted.
 
+## Joined sessions
+
+When a participant has to repeat a session with a shorter protocol (e.g. the
+first one was done on a computer), the repeat session takes what it left out
+from the earlier one. The exports stay untouched; the pairs are listed in
+`MERGES` in `session_merges.py`:
+
+```python
+{"session": "661", "from": "646", "take": ("questionnaires", "smell"),
+ "why": "S646 was done on a computer (not allowed) and repeated on a phone as S661 ..."},
+```
+
+- `take`: `"questionnaires"` = every questionnaire the repeat session has no
+  answers for; anything else is a task category from `task_results.csv`
+  (e.g. `"smell"`). The repeat session's own data always wins (S661 keeps its
+  own feedback). Recordings are never taken over.
+- `sessions.csv`: the earlier session is left out of every table, and the
+  repeat session's row has `merged_from`. Its timing and device columns
+  describe the repeat session only.
+- `answers.csv`: borrowed answers have `from_session_id`.
+- The QC report and viewer in `data_qc/` apply the same list. They look up the
+  earlier session in the other exports in `data/`.
+
 ## Comparing with the lab data
 
 `sessions.csv` has a `setting` column (`remote`) and `participant_code`. Build

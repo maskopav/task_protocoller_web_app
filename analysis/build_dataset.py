@@ -10,6 +10,10 @@ download from the admin app) and writes:
     recordings.csv   one row per audio recording (duration, file in the zip)
     dataset.xlsx     the same three tables + summary statistics + column help
 
+Sessions listed in session_merges.py are joined first: the repeat session
+takes the questionnaires / smell test it left out from the earlier session,
+which is then left out of every table.
+
 Usage (from the repository root):
     python analysis/build_dataset.py
     python analysis/build_dataset.py --data-dir D:/exports --out-dir D:/tables
@@ -31,6 +35,8 @@ from statistics import mean, median
 
 import numpy as np
 import pandas as pd
+
+import session_merges
 
 REPO = Path(__file__).resolve().parent.parent
 SETTING = "remote"  # the lab data gets "lab", so both tables can be stacked
@@ -134,6 +140,8 @@ COLUMN_HELP = [
     ("mic_check", "microphone check result"),
     ("volume_check", "volume check result"),
     ("export", "export zip the session was read from"),
+    ("merged_from", "earlier session of the same participant whose questionnaires / smell test this row "
+                    "includes (analysis/session_merges.py); that session is left out of the tables"),
     ("started_at", "first click in the session (server local time)"),
     ("finished_at", "last task saved"),
     ("duration_min", "minutes from started_at to finished_at, breaks included"),
@@ -273,6 +281,34 @@ def load_exports(data_dir: Path):
     return tables, logs, zips
 
 
+def apply_merges(tables, logs, merges=session_merges.MERGES):
+    """Repeat sessions take over what they left out from the earlier session
+    (analysis/session_merges.py); the earlier session is then dropped from every
+    table. Changes tables and logs in place, returns messages to print."""
+    sids = set(tables["sessions"]["session_id"])
+    done = [m for m in merges if m["session"] in sids and m["from"] in sids]
+    notes = [f"S{m['session']}: earlier session S{m['from']} not in the exports - nothing borrowed"
+             for m in merges if m["session"] in sids and m["from"] not in sids]
+    new_a, new_r = session_merges.borrow(tables["answers"].to_dict("records"),
+                                         tables["results"].to_dict("records"), done)
+    for key, new in (("answers", new_a), ("results", new_r)):
+        tables[key] = pd.concat([tables[key], pd.DataFrame(new, columns=[*tables[key].columns, "from_session_id"])],
+                                ignore_index=True)
+        tables[key]["from_session_id"] = tables[key]["from_session_id"].fillna("")
+    replaced = {m["from"]: m["session"] for m in done}
+    for key, df in tables.items():
+        tables[key] = df[~df["session_id"].isin(replaced)].reset_index(drop=True)
+    for src in replaced:
+        logs.pop(src, None)
+    merged_from = {tgt: src for src, tgt in replaced.items()}
+    tables["sessions"]["merged_from"] = [merged_from.get(s, "") for s in tables["sessions"]["session_id"]]
+    got = session_merges.summary(new_a, new_r)
+    for m in done:
+        notes.append(f"S{m['session']} takes {', '.join(got.get(m['session'], [])) or 'nothing'} "
+                     f"from S{m['from']}; S{m['from']} left out")
+    return notes
+
+
 def by_session(df):
     """{session id: [row dict, ...]}"""
     return {sid: g.to_dict("records") for sid, g in df.groupby("session_id", sort=False)}
@@ -298,6 +334,7 @@ def session_info(s):
         "mic_check": s.get("mic_check_result") or None,
         "volume_check": s.get("volume_check_result") or None,
         "export": s["export"],
+        "merged_from": to_int(s.get("merged_from")),
     }
 
 
@@ -526,8 +563,9 @@ def recording_columns(recs):
 # --------------------------------------------------------------------------
 # Building the tables
 # --------------------------------------------------------------------------
-def build(data_dir: Path):
+def build(data_dir: Path, merges=session_merges.MERGES):
     tables, logs, zips = load_exports(data_dir)
+    notes = apply_merges(tables, logs, merges)
     progress, results = by_session(tables["progress"]), by_session(tables["results"])
     answers, recs = by_session(tables["answers"]), by_session(tables["recordings"])
     sessions = sorted(tables["sessions"].to_dict("records"), key=lambda s: int(s["session_id"]))
@@ -550,7 +588,7 @@ def build(data_dir: Path):
 
     long_answers = lead(tables["answers"])[
         ["setting", "participant_code", "session_id", "questionnaire", "question_id", "question_text",
-         "answer", "repeat_index", "created_at", "export"]]
+         "answer", "repeat_index", "created_at", "export", "from_session_id"]]
     long_answers = long_answers.assign(
         column=long_answers["question_id"].map(lambda q: QUESTION_COLUMNS.get(q, (None,))[0]))
 
@@ -560,7 +598,7 @@ def build(data_dir: Path):
     recordings["file_in_zip"] = "data/" + recordings["filename"]
     recordings = recordings[["setting", "participant_code", "session_id", "type", "task", "repeat",
                              "duration_s", "created_at", "filename", "export", "file_in_zip"]]
-    return wide, long_answers.convert_dtypes(), recordings.convert_dtypes(), zips
+    return wide, long_answers.convert_dtypes(), recordings.convert_dtypes(), zips, notes
 
 
 def others_next_to_base(columns):
@@ -617,11 +655,13 @@ def main(argv=None):
     args = ap.parse_args(argv)
     out_dir = args.out_dir or args.data_dir / "combined"
 
-    wide, long_answers, recordings, zips = build(args.data_dir)
+    wide, long_answers, recordings, zips, notes = build(args.data_dir)
     write_outputs(out_dir, wide, long_answers, recordings)
 
     print(f"Read {len(zips)} exports: {len(wide)} sessions, {int(wide['completed'].sum())} completed, "
           f"{wide['participant_code'].nunique()} participants")
+    for note in notes:
+        print(f"Joined sessions: {note}")
     print(f"sessions.csv    {wide.shape[0]} rows x {wide.shape[1]} columns")
     print(f"answers.csv     {len(long_answers)} rows")
     print(f"recordings.csv  {len(recordings)} rows")

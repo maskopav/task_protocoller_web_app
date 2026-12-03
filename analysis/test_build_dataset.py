@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_dataset as bd  # noqa: E402
+import session_merges as sm  # noqa: E402
 
 
 def d15_payload(order, version="saturated", status="completed"):
@@ -137,8 +138,30 @@ class DeviceTest(unittest.TestCase):
         self.assertEqual(out["browser"], "Firefox 160")
 
 
-def write_export(path, session, completed, sdmt_correct):
+ANSWER_ROWS = {  # questionnaire -> (question id, question text, answer)
+    "rbdsq": ("1782905076296", "Někdy mívám velmi živé sny.", "Ano"),
+    "feedback": ("1786019770001", "Jak snadné pro Vás bylo splnit úlohy?", "{fb_ease}"),
+}
+SMELL = {"completed": True, "correctCount": 2, "scoredCount": 2, "answers": {
+    "1": {"scent": "mint", "intensity": 4, "pleasantness": 5, "correctScent": "mint", "correct": True},
+    "2": {"scent": "no_scent", "correctScent": "no_scent", "correct": True}}}
+
+
+def write_export(path, session, completed, sdmt_correct, questionnaires=("rbdsq",), smell=False, fb_ease="4"):
     """A minimal export zip with one session."""
+    results = [{
+        "session_id": session, "task_category": "sdmt", "protocol_task_id": "1", "repeat_index": "1",
+        "created_at": "2026-11-29 18:57:39",
+        "payload": json.dumps({"result": {"correctTaps": sdmt_correct, "totalTaps": 40, "correctPercentage": 90,
+                                          "events": [{"appearTimestamp": 0, "tapTimestamp": 1500},
+                                                     {"appearTimestamp": 2000, "tapTimestamp": 89000}]}})}]
+    if smell:
+        results.append({"session_id": session, "task_category": "smell", "protocol_task_id": "3",
+                        "repeat_index": "1", "created_at": "2026-11-29 19:05:00", "payload": json.dumps(SMELL)})
+    answers = [{"session_id": session, "questionnaire": q, "protocol_task_id": "2", "repeat_index": "1",
+                "question_id": ANSWER_ROWS[q][0], "question_text": ANSWER_ROWS[q][1],
+                "answer": ANSWER_ROWS[q][2].format(fb_ease=fb_ease), "created_at": "2026-11-29 18:58:14"}
+               for q in questionnaires]
     tables = {
         "sessions_summary.csv": [{
             "session_id": session, "project_name": "p", "protocol_name": "01_cz_pilot", "protocol_version": "3",
@@ -153,16 +176,8 @@ def write_export(path, session, completed, sdmt_correct):
              "action": "welcome_completed", "details": "{}"},
             {"session_id": session, "event_index": "3", "timestamp": "2026-11-29 19:08:57.434",
              "action": "task_saved", "details": "{}"}],
-        "task_results.csv": [{
-            "session_id": session, "task_category": "sdmt", "protocol_task_id": "1", "repeat_index": "1",
-            "created_at": "2026-11-29 18:57:39",
-            "payload": json.dumps({"result": {"correctTaps": sdmt_correct, "totalTaps": 40, "correctPercentage": 90,
-                                              "events": [{"appearTimestamp": 0, "tapTimestamp": 1500},
-                                                         {"appearTimestamp": 2000, "tapTimestamp": 89000}]}})}],
-        "questionnaire_answers.csv": [{
-            "session_id": session, "questionnaire": "rbdsq", "protocol_task_id": "2", "repeat_index": "1",
-            "question_id": "1782905076296", "question_text": "Někdy mívám velmi živé sny.", "answer": "Ano",
-            "created_at": "2026-11-29 18:58:14"}],
+        "task_results.csv": results,
+        "questionnaire_answers.csv": answers,
         "recordings_index.csv": [{
             "session_id": session, "type": "task_recording", "task_category": "phonation", "repeat_index": "1",
             "filename": f"S{session}_O9_Cphonation_R1.flac", "duration_seconds": "12",
@@ -187,7 +202,7 @@ class EndToEndTest(unittest.TestCase):
             write_export(tmp / "session_data_export_2026-11-02_10-00-00Z.zip", "700", "yes", 36)
             write_export(tmp / "session_data_export_2026-11-02_10-00-00Z_other.zip", "701", "yes", 30)
 
-            wide, answers, recordings, zips = bd.build(tmp)
+            wide, answers, recordings, zips, _ = bd.build(tmp, merges=[])
             self.assertEqual(len(zips), 3)
             self.assertEqual(list(wide["session_id"]), [700, 701])
             row = wide.iloc[0]
@@ -205,6 +220,55 @@ class EndToEndTest(unittest.TestCase):
             bd.write_outputs(out, wide, answers, recordings)
             for name in ("sessions.csv", "answers.csv", "recordings.csv", "dataset.xlsx"):
                 self.assertTrue((out / name).exists(), name)
+
+
+class MergeTest(unittest.TestCase):
+    MERGES = [{"session": "661", "from": "646", "take": ("questionnaires", "smell"), "why": "test"}]
+
+    def test_borrows_only_what_is_taken_and_missing(self):
+        answers = [{"session_id": "646", "questionnaire": "rbdsq"}, {"session_id": "646", "questionnaire": "feedback"},
+                   {"session_id": "661", "questionnaire": "feedback"}]
+        results = [{"session_id": "646", "task_category": "sdmt"}, {"session_id": "646", "task_category": "smell"}]
+        new_a, new_r = sm.borrow(answers, results, self.MERGES)
+        self.assertEqual(new_a, [{"session_id": "661", "questionnaire": "rbdsq", "from_session_id": "646"}])
+        # SDMT is not in "take" - a missing SDMT must not come from the earlier session
+        self.assertEqual(new_r, [{"session_id": "661", "task_category": "smell", "from_session_id": "646"}])
+
+    def write_both(self, tmp):
+        write_export(tmp / "session_data_export_2026-11-29_10-00-00Z.zip", "646", "yes", 28,
+                     questionnaires=("rbdsq", "feedback"), smell=True, fb_ease="2")
+        write_export(tmp / "session_data_export_2026-12-02_10-00-00Z.zip", "661", "yes", 34,
+                     questionnaires=("feedback",), fb_ease="5")
+
+    def test_repeat_session_row_gets_earlier_questionnaires_and_smell(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self.write_both(tmp)
+            wide, answers, recordings, _, notes = bd.build(tmp, self.MERGES)
+
+            self.assertEqual(list(wide["session_id"]), [661])  # S646 left out
+            row = wide.iloc[0]
+            self.assertEqual(row["merged_from"], 646)
+            self.assertEqual(row["sdmt_correct"], 34)  # own
+            self.assertEqual(row["fb_ease"], 5)        # own feedback wins
+            self.assertEqual(row["rbdsq_total"], 1)    # borrowed
+            self.assertEqual(row["smell_correct"], 2)  # borrowed
+            self.assertEqual(set(answers["session_id"]), {"661"})
+            source = dict(zip(answers["questionnaire"], answers["from_session_id"]))
+            self.assertEqual(source, {"rbdsq": "646", "feedback": ""})
+            self.assertEqual(set(recordings["session_id"]), {"661"})  # recordings never borrowed
+            self.assertEqual(notes, ["S661 takes rbdsq, smell from S646; S646 left out"])
+
+    def test_qc_reads_the_earlier_session_from_another_export(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            self.write_both(tmp)
+            own = [{"session_id": "661", "questionnaire": "feedback"}]
+            new_a, new_r = sm.borrowed_for_export({"661"}, own, [], tmp, self.MERGES)
+            self.assertEqual([(a["session_id"], a["questionnaire"], a["from_session_id"]) for a in new_a],
+                             [("661", "rbdsq", "646")])
+            self.assertEqual([r["task_category"] for r in new_r], ["smell"])
+            self.assertEqual(sm.borrowed_for_export({"700"}, [], [], tmp, self.MERGES), ([], []))
 
 
 if __name__ == "__main__":
