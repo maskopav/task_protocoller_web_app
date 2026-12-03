@@ -1,5 +1,5 @@
 // src/pages/studies/tabs/ProtocolsTab.jsx — one row per protocol group, with language chips and a row menu.
-import React, { useCallback, useContext, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { archiveProtocol, getProtocolsByProjectId, shareProtocol } from "../../../api/protocols";
@@ -7,7 +7,6 @@ import { fetchProjectsList } from "../../../api/projects";
 import {
   Badge, Button, DataTable, EmptyState, Icon, Menu, Modal, Select, useConfirm, useToast,
 } from "../../../components/ui";
-import { ProtocolContext } from "../../../context/ProtocolContext";
 import { useMappings } from "../../../context/MappingContext";
 import { apiErrorMessage } from "../../../utils/apiError";
 import { formatRelative } from "../../../utils/formatDate";
@@ -73,7 +72,6 @@ export default function ProtocolsTab({ study, canEdit, creating, onOpenCreate, o
   const toast = useToast();
   const confirm = useConfirm();
   const { mappings } = useMappings();
-  const { setSelectedProtocol } = useContext(ProtocolContext);
   const projectId = study.project_id;
 
   const [current, setCurrent] = useState(null);
@@ -98,7 +96,7 @@ export default function ProtocolsTab({ study, canEdit, creating, onOpenCreate, o
 
   const reload = async () => { await load(); await onChanged?.(); };
 
-  // Loads a protocol in the shape the preview and the editor draft use.
+  // Loads a protocol in the shape the editor draft uses.
   const loadMapped = (p) => loadMappedProtocol(p.id, mappings);
 
   const run = (fn) => async (...args) => {
@@ -108,14 +106,6 @@ export default function ProtocolsTab({ study, canEdit, creating, onOpenCreate, o
       toast.error(apiErrorMessage(err, ta));
     }
   };
-
-  const preview = run(async (p) => {
-    const mapped = { ...(await loadMapped(p)), projectId };
-    setSelectedProtocol(mapped);
-    navigate(`/studies/${projectId}/protocols/${p.id}/preview`, {
-      state: { protocol: mapped, testingMode: true, editingMode: false, returnTo: "dashboard" },
-    });
-  });
 
   const duplicate = run(async (p) => {
     const draft = duplicateDraft(await loadMapped(p), t("protocols.copyName", { name: p.name }));
@@ -150,18 +140,14 @@ export default function ProtocolsTab({ study, canEdit, creating, onOpenCreate, o
   });
 
   const menu = (p) => {
+    // Only editors have row actions; a viewer gets no actions column.
     const items = [
-      { label: t("protocols.preview"), icon: "eye", onSelect: () => preview(p) },
+      { label: t("protocols.duplicate"), icon: "copy", onSelect: () => duplicate(p) },
+      { label: t("protocols.copyTo"), onSelect: () => setCopying(p) },
+      { label: p.library_entry_id ? t("protocols.updateLibrary") : t("protocols.shareLibrary"), icon: "library", onSelect: () => share(p) },
+      { separator: true },
+      { label: t("protocols.archive"), danger: true, onSelect: () => archive(p) },
     ];
-    if (canEdit) {
-      items.push(
-        { label: t("protocols.duplicate"), icon: "copy", onSelect: () => duplicate(p) },
-        { label: t("protocols.copyTo"), onSelect: () => setCopying(p) },
-        { label: p.library_entry_id ? t("protocols.updateLibrary") : t("protocols.shareLibrary"), icon: "library", onSelect: () => share(p) },
-        { separator: true },
-        { label: t("protocols.archive"), danger: true, onSelect: () => archive(p) },
-      );
-    }
     return <Menu label={t("protocols.rowActions", { name: p.name })} items={items} />;
   };
 
@@ -189,7 +175,7 @@ export default function ProtocolsTab({ study, canEdit, creating, onOpenCreate, o
     { key: "version", header: t("protocols.columns.version"), render: (p) => `v${p.version}` },
     { key: "tasks", header: t("protocols.columns.tasks"), align: "num", render: (p) => Number(p.n_tasks || 0) + Number(p.n_quest || 0) },
     { key: "changed", header: t("protocols.columns.changed"), render: (p) => formatRelative(p.updated_at || p.created_at) },
-    { key: "actions", header: <span className="ui-sr-only">{t("protocols.columns.actions")}</span>, align: "end", render: menu },
+    ...(canEdit ? [{ key: "actions", header: <span className="ui-sr-only">{t("protocols.columns.actions")}</span>, align: "end", render: menu }] : []),
   ];
 
   if (current === null) return <div className="studies-skeleton" aria-busy="true" aria-label={t("loading")} />;

@@ -146,10 +146,8 @@ test.describe('a received study is locked', () => {
     await expect(page.getByTestId('study-tab-editors')).toHaveCount(0);
     await expect(page.getByTestId('study-tab-recordings')).toBeVisible();
 
-    // The row menu offers Preview only.
-    await page.getByRole('button', { name: /Actions for Speech battery/ }).click();
-    await expect(page.getByRole('menuitem')).toHaveText(['Preview']);
-    await page.keyboard.press('Escape');
+    // No row actions for a viewer.
+    await expect(page.getByRole('button', { name: /Actions for Speech battery/ })).toHaveCount(0);
 
     // A tab the user may not have falls back to Protocols.
     await page.goto(`/#/studies/${SEEDED_STUDY}/editors`);
@@ -165,7 +163,7 @@ test.describe('a received study is locked', () => {
     await expect(page.getByTestId('protocol-readonly-banner')).toContainText('Read-only: managed by');
     await expect(page.getByTestId('protocol-save')).toHaveCount(0);
     await expect(page.getByTestId('task-catalogue')).toHaveCount(0);
-    await expect(page.getByTestId('protocol-preview')).toBeVisible();
+    await expect(page.getByTestId('protocol-share-library')).toHaveCount(0);
   });
 
   test('the server refuses the change as well', async ({ request }) => {

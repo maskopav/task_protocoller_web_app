@@ -86,8 +86,8 @@ export default function ProtocolEditorPage() {
     );
   }
 
-  // The preview hands the unsaved edits back in the state; a draft arrives as state.draft.
-  const draft = isNew ? (state?.draft ?? (state?.protocol ? { ...state.protocol, tasks: state.originalTasks ?? state.protocol.tasks } : null)) : null;
+  // A draft (new, duplicate, copy to another study) arrives as state.draft.
+  const draft = isNew ? (state?.draft ?? null) : null;
   if (isNew && !draft) return <Navigate to={`/studies/${projectId}/protocols`} replace />;
 
   if (!study || (!isNew && !loaded)) {
@@ -113,9 +113,6 @@ export default function ProtocolEditorPage() {
 
   const archived = isArchived(study);
   const readOnly = !loaded.canEdit || archived;
-  const restored = state?.originalTasks && state?.protocol?.id === loaded.protocol.id
-    ? { protocol: { ...state.protocol, projectId }, tasks: state.originalTasks }
-    : undefined;
 
   return (
     <ProtocolEditor
@@ -124,7 +121,6 @@ export default function ProtocolEditorPage() {
       study={study}
       protocol={loaded.protocol}
       initialTasks={loaded.tasks}
-      restored={restored}
       variants={loaded.variants}
       readOnly={readOnly}
       readOnlyReason={loaded.canEdit ? t("editor.archivedReadOnly") : t("editor.readOnlyBanner", { name: study.creator_name || "—" })}

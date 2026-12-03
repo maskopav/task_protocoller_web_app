@@ -85,7 +85,7 @@ test.describe.serial('protocol library', () => {
     expect(after.version).toBe(before.version);
     expect(after.project_id).toBe(studyId);
 
-    // The editor opens the library entry in library mode: breadcrumb Library, no preview, no study bits.
+    // The editor opens the library entry in library mode: breadcrumb Library, no share button, no study bits.
     await uiLogin(page, USERS.master);
     await page.goto('/#/library');
     await page.locator('.ui-tbl-click', { hasText: ENTRY_NAME }).first().click();
@@ -93,7 +93,7 @@ test.describe.serial('protocol library', () => {
     await page.getByRole('menuitem', { name: 'Edit' }).click();
     await expect(page).toHaveURL(new RegExp(`#/library/\\d+/edit$`));
     await expect(page.getByTestId('protocol-editor')).toBeVisible();
-    await expect(page.getByTestId('protocol-preview')).toHaveCount(0);
+    await expect(page.getByTestId('protocol-share-library')).toHaveCount(0);
     await expect(page.getByTestId('protocol-settings')).toContainText('Saving creates a new library version');
     await expect(page.getByTestId('protocol-save')).toBeDisabled();
   });
@@ -130,5 +130,15 @@ test.describe.serial('protocol library', () => {
     await expect(page.locator('.library-row-4')).toBeVisible();
     await expect(page.getByTestId('library-table')).not.toContainText(ENTRY_NAME);
     expect((await api(request, master, 'get', `/protocols/${copyId}`)).ok()).toBeTruthy();
+  });
+
+  test('the editor shares a saved study protocol to the library', async ({ page }) => {
+    await uiLogin(page, USERS.master);
+    await page.goto(`/#/studies/${studyId}/protocols/${copyId}`);
+    await expect(page.getByTestId('protocol-editor')).toBeVisible();
+    await page.getByTestId('protocol-share-library').click();
+    await expect(page.getByText(`Shared to the library as "${COPY_NAME}"`)).toBeVisible();
+    await page.goto(`/#/library`);
+    await expect(page.getByTestId('library-table')).toContainText(COPY_NAME);
   });
 });

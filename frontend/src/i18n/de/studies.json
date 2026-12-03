@@ -119,7 +119,6 @@
     "inLibrary": "In der Bibliothek",
     "fromLibraryNote": "Aus der Bibliothek: {{name}} v{{version}}",
     "rowActions": "Aktionen für {{name}}",
-    "preview": "Vorschau",
     "duplicate": "Duplizieren",
     "copyTo": "In andere Studie kopieren…",
     "copyName": "{{name}} (Kopie)",

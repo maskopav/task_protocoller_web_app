@@ -129,7 +129,6 @@
     "inLibrary": "V knihovně",
     "fromLibraryNote": "Z knihovny: {{name}} v{{version}}",
     "rowActions": "Akce pro {{name}}",
-    "preview": "Náhled",
     "duplicate": "Duplikovat",
     "copyTo": "Kopírovat do jiné studie…",
     "copyName": "{{name}} (kopie)",

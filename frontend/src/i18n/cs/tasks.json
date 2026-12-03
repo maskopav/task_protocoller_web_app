@@ -330,7 +330,7 @@
         }
       },
       "repeat": {
-        "label": "Opakování"
+        "label": "Počet provedení"
       },
       "minDuration": {
         "label": "Minimální délka (s)"
@@ -387,7 +387,7 @@
         "label": "Maximální délka (s)"
       },
       "repeat": {
-        "label": "Opakování"
+        "label": "Počet provedení"
       }
     }
   },
@@ -422,7 +422,7 @@
         }
       },
       "repeat": {
-        "label": "Opakování"
+        "label": "Počet provedení"
       },
       "minDuration": {
         "label": "Minimální délka (s)"
@@ -479,7 +479,7 @@
         }
       },
       "repeat": {
-        "label": "Opakování"
+        "label": "Počet provedení"
       },
       "minDuration": {
         "label": "Minimální délka (s)"
@@ -531,7 +531,7 @@
         }
       },
       "repeat": {
-        "label": "Opakování"
+        "label": "Počet provedení"
       },
       "duration": {
         "label": "Délka trvání (s)"
@@ -572,7 +572,7 @@
         }
       },
       "repeat": {
-        "label": "Opakování"
+        "label": "Počet provedení"
       },
       "duration": {
         "label": "Délka trvání (s)"
@@ -623,7 +623,7 @@
         "label": "Náhodné pořadí kloboučků"
       },
       "repeat": {
-        "label": "Opakování"
+        "label": "Počet provedení"
       },
       "showNumbers": {
         "label": "Zobrazit čísla kloboučků",
@@ -845,7 +845,7 @@
         "label": "Randomize caps"
       },
       "repeat": {
-        "label": "Repetitions"
+        "label": "Počet provedení"
       },
       "showNumbers": {
         "label": "Show cap numbers",

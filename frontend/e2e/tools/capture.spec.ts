@@ -133,12 +133,6 @@ for (const persona of PERSONAS) {
       await go(`/studies/${projectId}/protocols/${protocolId}`);
       await page.getByTestId('protocol-editor').waitFor({ timeout: 8000 });
       await shot('protocol-editor');
-      const preview = page.getByTestId('protocol-preview');
-      if (await preview.isEnabled({ timeout: 1500 }).catch(() => false)) {
-        await preview.click();
-        await page.waitForURL(/\/preview/).catch(() => {});
-        await shot('participant-preview');
-      } else console.log(`[${persona}] preview disabled (no tasks)`);
     });
 
     await step('clinics', async () => {
