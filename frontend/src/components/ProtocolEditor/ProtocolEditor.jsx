@@ -2,7 +2,7 @@
 // The protocol workspace (docs/ui_redesign/02_spec.md section 6.5): task catalogue on the left, the protocol's
 // tasks in the middle, collapsible settings on the right. Save is the only primary action and is enabled once
 // the protocol is dirty. The page (ProtocolEditorPage) loads the data and decides read-only mode.
-import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import ReactQuill, { Quill } from "react-quill-new";
@@ -17,10 +17,10 @@ import TaskModal from "./TaskModal";
 import QuestionnaireModal from "./QuestionnaireModal";
 import { useMappings } from "../../context/MappingContext";
 import { useProtocolManager } from "../../hooks/useProtocolManager";
-import { ProtocolContext } from "../../context/ProtocolContext";
 import { Badge, Button, Icon, IconButton, PageHeader, StatusDot, useConfirm, useToast } from "../ui";
 import { validate } from "../../utils/validation";
 import { apiErrorMessage } from "../../utils/apiError";
+import { shareProtocol } from "../../api/protocols";
 import AdminModal from "./Modal";
 import {
   IDENTIFIER_CATALOGUE,
@@ -90,12 +90,11 @@ const TemplateSelector = ({ templateType, currentLanguage, onSelect, i18n, label
  * @param {{project_id:number, project_name:string}} props.study
  * @param {object} props.protocol the protocol as loaded (or the unsaved draft)
  * @param {Array} props.initialTasks
- * @param {{protocol: object, tasks: Array}} [props.restored] unsaved edits coming back from the preview
  * @param {boolean} props.readOnly
  * @param {string} [props.readOnlyReason] banner text when read-only
  * @param {boolean} props.isDraft an unsaved new protocol (no id yet)
  * @param {Array<{code:string, protocol_id:number}>} [props.variants] language variants of the group
- * @param {boolean} [props.library] a library entry (spec 6.10): no study, no preview, saves a new library version
+ * @param {boolean} [props.library] a library entry (spec 6.10): no study, no share button, saves a new library version
  * @param {number} [props.usedIn] library mode: how many studies hold a copy
  * @param {(result) => Promise|void} props.onSaved called with the save result
  */
@@ -104,7 +103,6 @@ export function ProtocolEditor({
   study,
   protocol,
   initialTasks = [],
-  restored,
   readOnly = false,
   readOnlyReason,
   isDraft = false,
@@ -120,13 +118,12 @@ export function ProtocolEditor({
   const toast = useToast();
   const confirm = useConfirm();
   const { mappings, loading, error } = useMappings();
-  const { setSelectedProtocol } = useContext(ProtocolContext);
   const { saveNewProtocol } = useProtocolManager();
 
   const editingMode = !isDraft;
 
-  const [tasks, setTasks] = useState(restored?.tasks ?? initialTasks);
-  const [protocolData, setProtocolData] = useState(restored?.protocol ?? protocol);
+  const [tasks, setTasks] = useState(initialTasks);
+  const [protocolData, setProtocolData] = useState(protocol);
   const baseline = useRef(protocolSnapshot(protocol, initialTasks));
   const [saving, setSaving] = useState(false);
 
@@ -277,9 +274,10 @@ export function ProtocolEditor({
     setDragIndex(null);
   };
 
-  // --- Save and preview ---
-  async function handleSave() {
-    if (!dirty || !validation.isValid || saving) return;
+  // --- Save and share to library ---
+  // Saves the edits (asking first when it makes a new version of a saved protocol). Returns the save
+  // result, or null when the user cancels. Leaves `saving` on: the caller ends it.
+  async function persist() {
     if (editingMode) {
       const ok = await confirm({
         title: library ? tl("edit.confirmTitle") : t("protocolEditor.confirmUpdateTitle"),
@@ -287,27 +285,54 @@ export function ProtocolEditor({
         confirmText: library ? tl("edit.confirmSave") : t("protocolEditor.buttons.updateEveryone"),
         cancelText: t("common:ui.cancel"),
       });
-      if (!ok) return;
+      if (!ok) return null;
     }
     setSaving(true);
+    return saveNewProtocol(tasks, protocolData, library ? null : projectId, editingMode, { library });
+  }
+
+  const saveFailed = (err) => {
+    console.error("Save Error:", err);
+    toast.error(`${ts("editor.saveFailed")}: ${err?.code ? apiErrorMessage(err, t) : (err?.message || "")}`);
+    setSaving(false);
+  };
+
+  async function handleSave() {
+    if (!dirty || !validation.isValid || saving) return;
     try {
-      const result = await saveNewProtocol(tasks, protocolData, library ? null : projectId, editingMode, { library });
-      setSelectedProtocol(null);
-      await onSaved?.(result);
+      const result = await persist();
+      if (result) await onSaved?.(result);
     } catch (err) {
-      console.error("Save Error:", err);
-      toast.error(`${ts("editor.saveFailed")}: ${err?.code ? apiErrorMessage(err, t) : (err?.message || "")}`);
-      setSaving(false);
+      saveFailed(err);
     }
   }
 
-  function handlePreview() {
-    // Tasks always run in the order listed here.
-    const previewProtocol = { ...protocolData, projectId, tasks };
-    setSelectedProtocol(previewProtocol);
-    navigate(`/studies/${projectId}/protocols/${protocolData?.id ?? "new"}/preview`, {
-      state: { protocol: previewProtocol, originalTasks: tasks, testingMode: true, editingMode },
-    });
+  // Shares the protocol to the library, or updates its library entry. Unsaved edits are saved first,
+  // so the library gets what is on screen; the page then exits as after Save.
+  async function handleShareToLibrary() {
+    if (saving || (dirty && !validation.isValid)) return;
+    let result = null;
+    try {
+      if (dirty) {
+        result = await persist();
+        if (!result) return;
+      } else {
+        setSaving(true);
+      }
+    } catch (err) {
+      saveFailed(err);
+      return;
+    }
+    try {
+      const res = await shareProtocol(result?.protocol_id ?? protocolData.id);
+      toast.success(res?.updated
+        ? ts("protocols.libraryUpdated", { version: res.version })
+        : ts("protocols.shared", { name: protocolData.name }));
+    } catch (err) {
+      toast.error(apiErrorMessage(err, t));
+    }
+    if (result) await onSaved?.(result);
+    else setSaving(false);
   }
 
   // --- Protocol fields ---
@@ -417,7 +442,17 @@ export function ProtocolEditor({
         sub={sub}
         actions={(
           <>
-            {!library && <Button variant="quiet" icon="eye" onClick={handlePreview} disabled={!tasks.length} data-testid="protocol-preview">{ts("protocols.preview")}</Button>}
+            {!library && !readOnly && (
+              <Button
+                variant="quiet"
+                icon="library"
+                onClick={handleShareToLibrary}
+                disabled={!tasks.length || saving || (dirty && !validation.isValid)}
+                data-testid="protocol-share-library"
+              >
+                {ts("protocols.shareLibrary")}
+              </Button>
+            )}
             {!readOnly && (
               <Button
                 variant="primary"

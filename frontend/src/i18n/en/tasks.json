@@ -330,7 +330,7 @@
         }
       },
       "repeat": {
-        "label": "Repetitions"
+        "label": "Number of runs"
       },
       "minDuration": {
         "label": "Min Duration (s)"
@@ -387,7 +387,7 @@
         "label": "Max Duration (s)"
       },
       "repeat": {
-        "label": "Repetitions"
+        "label": "Number of runs"
       }
     }
   },
@@ -422,7 +422,7 @@
         }
       },
       "repeat": {
-        "label": "Repetitions"
+        "label": "Number of runs"
       },
       "minDuration": {
         "label": "Min Duration (s)"
@@ -473,7 +473,7 @@
         }
       },
       "repeat": {
-        "label": "Repetitions"
+        "label": "Number of runs"
       },
       "minDuration": {
         "label": "Min Duration (s)"
@@ -525,7 +525,7 @@
         }
       },
       "repeat": {
-        "label": "Repetitions"
+        "label": "Number of runs"
       },
       "duration": {
         "label": "Required Duration (s)"
@@ -566,7 +566,7 @@
         }
       },
       "repeat": {
-        "label": "Repetitions"
+        "label": "Number of runs"
       },
       "duration": {
         "label": "Required Duration (s)"
@@ -617,7 +617,7 @@
         "label": "Randomize caps"
       },
       "repeat": {
-        "label": "Repetitions"
+        "label": "Number of runs"
       },
       "showNumbers": {
         "label": "Show cap numbers",

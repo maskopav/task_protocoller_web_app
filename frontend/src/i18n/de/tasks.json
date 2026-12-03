@@ -330,7 +330,7 @@
         }
       },
       "repeat": {
-        "label": "Wiederholungen"
+        "label": "Anzahl Durchgänge"
       },
       "minDuration": {
         "label": "Mindestdauer (s)"
@@ -387,7 +387,7 @@
         "label": "Maximale Dauer (s)"
       },
       "repeat": {
-        "label": "Wiederholungen"
+        "label": "Anzahl Durchgänge"
       }
     }
   },
@@ -422,7 +422,7 @@
         }
       },
       "repeat": {
-        "label": "Wiederholungen"
+        "label": "Anzahl Durchgänge"
       },
       "minDuration": {
         "label": "Mindestdauer (s)"
@@ -479,7 +479,7 @@
         }
       },
       "repeat": {
-        "label": "Wiederholungen"
+        "label": "Anzahl Durchgänge"
       },
       "minDuration": {
         "label": "Mindestdauer (s)"
@@ -531,7 +531,7 @@
         }
       },
       "repeat": {
-        "label": "Wiederholungen"
+        "label": "Anzahl Durchgänge"
       },
       "duration": {
         "label": "Dauer (s)"
@@ -572,7 +572,7 @@
         }
       },
       "repeat": {
-        "label": "Wiederholungen"
+        "label": "Anzahl Durchgänge"
       },
       "duration": {
         "label": "Dauer (s)"
@@ -623,7 +623,7 @@
         "label": "Plättchen zufällig anordnen"
       },
       "repeat": {
-        "label": "Wiederholungen"
+        "label": "Anzahl Durchgänge"
       },
       "showNumbers": {
         "label": "Plättchennummern anzeigen",
