@@ -1,7 +1,7 @@
 // backend/src/releases/releaseStore.js
 //
 // Read-only view of the published desktop-app releases under a root directory:
-//   <root>/<x.y.z>/{manifest-<platform>.json, <artifacts>, install-*.{zip,tar.gz}, <file>.sha256}
+//   <root>/<x.y.z>/{manifest-<platform>.json, <artifacts>, install-*.{zip,tar.gz,dmg}, <file>.sha256}
 // Every call hits the filesystem, so a publish (mv of the finished directory)
 // needs no restart. Directories that are not plain x.y.z (e.g. an in-progress
 // ".incoming-1.0.1") are invisible. A missing root means "no release".
@@ -15,7 +15,12 @@ export { SEMVER_RE, semverKey, compareKeys };
 
 export const PLATFORM_RE = /^[a-z0-9][a-z0-9_-]{0,31}$/;
 const MANIFEST_RE = /^manifest-.+\.json$/;
-export const INSTALL_RE = /^install-.+\.(zip|tar\.gz)$/;
+export const INSTALL_RE = /^install-.+\.(zip|tar\.gz|dmg)$/;
+// Optional component "version" (e.g. the bundled JRE/runtime version). A value that
+// does not match is omitted from the response (the component itself is still served):
+// the version is informational for the updater, and dropping a usable artifact over a
+// malformed label would be the less safe failure.
+export const COMPONENT_VERSION_RE = /^[A-Za-z0-9._+-]{1,64}$/;
 
 // Where the releases live unless RELEASES_PATH says otherwise. Shared by the
 // public version API, the admin App release page and the welcome email.
@@ -121,17 +126,20 @@ export function createReleaseStore(root) {
         logToFile("WARN", "Release component dropped: artifact or checksum missing", { details: `${version} ${String(c.id)}` });
         continue;
       }
-      out.push({
+      const entry = {
         id: c.id,
         target: c.target,
         url: `download/${encodeURIComponent(version)}/${encodeURIComponent(artifact)}`,
         checksum,
-      });
+      };
+      if (typeof c.version === "string" && COMPONENT_VERSION_RE.test(c.version)) entry.version = c.version;
+      else if (c.version !== undefined) logToFile("WARN", "Release component version ignored: invalid", { details: `${version} ${String(c.id)}` });
+      out.push(entry);
     }
     return out;
   }
 
-  // Install bundles (install-*.zip / .tar.gz) that exist as regular files in `version`, by name.
+  // Install bundles (install-*.zip / .tar.gz / .dmg) that exist as regular files in `version`, by name.
   function installNames(version) {
     return readDir(versionDir(version))
       .filter((e) => e.isFile() && INSTALL_RE.test(e.name))
