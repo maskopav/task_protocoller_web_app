@@ -8,10 +8,11 @@ itself. It only reads the zips and writes new files.
 pip install -r analysis/requirements.txt
 python analysis/build_dataset.py                      # data/*.zip -> data/combined/
 python analysis/build_dataset.py --data-dir D:/exports --out-dir D:/tables
-python -m unittest analysis/test_build_dataset.py      # tests
+python -m unittest analysis/test_build_dataset.py analysis/test_face.py   # tests
 python analysis/demographics.py                        # gender + age charts from sessions.csv
 python analysis/feedback.py                            # feedback ratings + enjoyed / frustrating tasks
 python analysis/vision.py                              # D-15: result per version, failure type in both versions, vs age
+python analysis/face.py                                # face tracking: frame rate, face position / size, head movement
 ```
 
 Put every export zip in `data/` and run it again whenever a new export
@@ -29,6 +30,37 @@ arrives. A session that appears in several exports is read from the newest one.
 | `answers.csv` | questionnaire answer | item-level analysis, checking free text |
 | `recordings.csv` | audio recording | durations, and which zip / path holds each FLAC file |
 | `dataset.xlsx` | | the three tables plus `summary` (descriptive statistics), `counts` (categories) and `columns` (what every column means) |
+| `face.csv` | session | face tracking in the retelling task, written by `face.py` (see below) |
+
+## Face tracking (`face.py`)
+
+Only the retelling task records the face. `face.py` reads each session's
+landmark file (`*.json.gz`, MediaPipe's 478 points per frame) and the
+`video_recording_finalized` entry of its log from the export zip named in
+`sessions.csv`, so run `build_dataset.py` first.
+
+The phone analyses camera frames one after another as fast as it can; a frame
+either has a face (landmarks saved) or not (only its time saved).
+
+| Column | Meaning |
+|---|---|
+| `group` | Android phone / iPhone / computer |
+| `delegate`, `camera`, `camera_fps` | GPU or CPU model, camera image size (w x h px), frames per second the camera delivered (from the log) |
+| `detect_ms_median`, `detect_ms_p95` | time to find the face in one frame |
+| `processed_fps` | frames analysed per second, with or without a face |
+| `face_fps` | frames with a face per second (the landmark data rate) |
+| `tracking_fps` | rate while the face is tracked (median interval between face frames) |
+| `face_found_pct` | % of analysed frames with a face |
+| `longest_gap_s` | longest time between two face frames |
+| `face_x`, `face_y` | centre of the face box, fraction of the image width / height (0.5 = middle; as the camera sees it, not mirrored) |
+| `face_width`, `face_height` | face box (all 478 points), fraction of the image width / height; `face_width_px` in pixels |
+| `face_cut_off_pct` | % of face frames with points outside the image (face too close or off-centre) |
+| `head_motion` | SD of the face centre over the recording, in face widths |
+| `roll_deg`, `roll_sd_deg` | head tilt from the outer eye corners (+ = towards the participant's left shoulder), median and SD |
+
+Frame rate is limited either by the detection time (one frame per detection;
+slow phones need 120-280 ms, i.e. 2-4 fps) or by the camera (points under the
+curve in the figure).
 
 ## How the scores are computed
 
