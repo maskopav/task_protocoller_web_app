@@ -8,6 +8,7 @@ import TaskLayout from "../TaskLayout/TaskLayout";
 import { ConfirmDialogContext } from "../ConfirmDialog/ConfirmDialogContext";
 import { SafeButton } from '../Shared/SafeButton';
 import { useActionCooldown } from '../../hooks/useActionCooldown';
+import { useCapDragLog } from "./useCapDragLog";
 import "./D15Test.css";
 
 // Background colours the D-15 board can be tested against (colour perception
@@ -284,6 +285,10 @@ export default function D15Test({ task, onNextTask, audioPlayer, onStopAudio, on
   const displayNumbers = showNumbers === "always" || (showNumbers === "after" && isSubmitted);
   const getCapLabel    = (color) => d15Colors.indexOf(color);
 
+  // Caps can only be tapped, not dragged — log drag attempts, which otherwise
+  // leave no trace (see useCapDragLog).
+  const dragHandlers = useCapDragLog((drag) => onLogEvent?.("d15_drag", { version, ...drag }));
+
   // DEV ONLY — disabled for now; uncomment together with the state above to re-enable.
   // const devBackgroundSwitcher =
   //   <div style={{ display: "flex", gap: 8, justifyContent: "center", margin: "0 0 8px" }}>
@@ -315,17 +320,19 @@ export default function D15Test({ task, onNextTask, audioPlayer, onStopAudio, on
       </SafeButton>
     </div>
   ) : (
-    <div className="d15-board" style={{ backgroundColor: boardBackground }}>
+    <div className="d15-board" style={{ backgroundColor: boardBackground }} {...dragHandlers}>
       <div className="d15-tray-section">
         <div className="d15-tray-container" ref={trayRef}>
           {tray.map((capColor, index) => (
             <div
               key={`tray-slot-${index}`}
               className={`d15-tray-slot ${index === 0 ? "reference-slot" : ""}`}
+              data-row="tray"
+              data-slot={index}
               onClick={() => capColor && handleUndo(capColor, index)}
             >
               {capColor && (
-                <div className="d15-cap" style={{ backgroundColor: capColor }}>
+                <div className="d15-cap" style={{ backgroundColor: capColor }} data-cap={getCapLabel(capColor)}>
                   {displayNumbers && (
                     <span className="d15-cap-label">{getCapLabel(capColor)}</span>
                   )}
@@ -341,11 +348,12 @@ export default function D15Test({ task, onNextTask, audioPlayer, onStopAudio, on
           {shuffledCaps.map((color, index) => {
             const isPlaced = tray.includes(color);
             return (
-              <div key={`option-slot-${index}`} className="d15-tray-slot option-slot">
+              <div key={`option-slot-${index}`} className="d15-tray-slot option-slot" data-row="options" data-slot={index}>
                 {!isPlaced && (
                   <SafeButton
                     className="d15-cap selectable-cap"
                     style={{ backgroundColor: color }}
+                    data-cap={getCapLabel(color)}
                     onClick={() => handleSelect(color)}
                     aria-label="Select color"
                     disabled={isSubmitted}
