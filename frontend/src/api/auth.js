@@ -1,4 +1,5 @@
 import i18n from "../i18n";
+import { apiFetch } from "./apiClient";
 const API_BASE = import.meta.env.VITE_API_BASE;
 
 export async function signupParticipant(data) {
@@ -82,10 +83,11 @@ export async function adminResetPasswordApi(token, password) {
   return json;
 }
 
+  // Goes through apiFetch so the admin's login token is attached: the backend
+  // decides whose profile this is from that token, not from the payload.
   export async function setupProfileApi(payload) {
-    const res = await fetch(`${API_BASE}/auth/setup-profile`, {
+    const res = await apiFetch("/auth/setup-profile", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload)
     });
     if (!res.ok) {

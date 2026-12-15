@@ -323,22 +323,42 @@ export const adminResetPassword = async (req, res) => {
   }
 };
 
+// Same minimum the onboarding form enforces client-side (OnboardingPage.jsx);
+// repeated here because the form is only a UX nicety, the API is the gate.
+const MIN_ADMIN_PASSWORD_LENGTH = 8;
+
+// POST /api/auth/setup-profile -- mounted behind requireAuth (routes/auth.js).
+// The account comes from the verified login token (req.admin.id), never from
+// the request body: a body userId let anyone set any admin's password.
+// Only allowed while the account still has its emailed temporary password
+// (must_change_password = 1), so a stolen login token can't be used to
+// quietly replace an established admin's password.
 export const setupAdminProfile = async (req, res) => {
-  const { userId, fullName, password } = req.body;
+  const userId = req.admin.id;
+  const { fullName, password } = req.body;
+
+  if (typeof password !== "string" || password.length < MIN_ADMIN_PASSWORD_LENGTH) {
+    return res.status(400).json({ error: `Password must be at least ${MIN_ADMIN_PASSWORD_LENGTH} characters` });
+  }
 
   try {
     const hashedPassword = await bcrypt.hash(password, 12);
-    
-    await executeQuery(
-      `UPDATE users 
-       SET full_name = ?, 
-           password_hash = ?, 
-           must_change_password = 0, 
-           updated_at = UTC_TIMESTAMP() 
-       WHERE id = ?`,
+
+    const result = await executeQuery(
+      `UPDATE users
+       SET full_name = ?,
+           password_hash = ?,
+           must_change_password = 0,
+           updated_at = UTC_TIMESTAMP()
+       WHERE id = ? AND must_change_password = 1`,
       [fullName, hashedPassword, userId]
     );
 
+    if (result.affectedRows === 0) {
+      return res.status(409).json({ error: "Profile setup has already been completed for this account" });
+    }
+
+    logToFile("INFO", "Admin completed first-login profile setup", { userId });
     res.json({ success: true, message: "Profile setup complete" });
   } catch (err) {
     logToFile("ERROR", "Admin profile setup failed", { userId, error: err.message, stack: err.stack });

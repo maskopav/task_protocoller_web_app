@@ -36,7 +36,6 @@ export default function OnboardingPage() {
     setLoading(true);
     try {
       const res = await setupProfileApi({
-        userId: user.id,
         fullName: formData.fullName,
         password: formData.password
       });

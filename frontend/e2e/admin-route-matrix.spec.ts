@@ -51,6 +51,11 @@ const GATED_ROUTES: RouteCheck[] = [
   { method: 'POST', path: '/participant-protocols/deactivate', data: {} },
   { method: 'POST', path: '/participant-protocols/assign', data: {} },
   { method: 'POST', path: '/participant-protocols/send-manual-email', data: {} },
+
+  // /auth is mounted public (login, signup, password resets), but setup-profile
+  // changes an admin's password, so it's gated per-route. The body carries the
+  // userId an attacker would forge -- it must still be rejected without a token.
+  { method: 'POST', path: '/auth/setup-profile', data: { userId: 1, fullName: 'x', password: 'attacker-pass' } },
 ];
 
 const PUBLIC_ROUTES: RouteCheck[] = [

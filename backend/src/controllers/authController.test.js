@@ -14,9 +14,14 @@ vi.mock('bcrypt', () => ({
   default: { compare: vi.fn(), hash: vi.fn() },
 }));
 
+// Keep test runs out of the real logs/system_log.txt.
+vi.mock('../utils/logger.js', () => ({
+  logToFile: vi.fn(),
+}));
+
 const { executeQuery } = await import('../db/queryHelper.js');
 const bcrypt = (await import('bcrypt')).default;
-const { adminLogin } = await import('./authController.js');
+const { adminLogin, setupAdminProfile } = await import('./authController.js');
 const { verifyAdminToken } = await import('../utils/jwt.js');
 
 const makeRes = () => {
@@ -104,5 +109,60 @@ describe('adminLogin', () => {
     expect(bcrypt.compare).not.toHaveBeenCalled();
     const payload = res.json.mock.calls[0][0];
     expect(payload.token).toBeUndefined();
+  });
+});
+
+describe('setupAdminProfile', () => {
+  beforeEach(() => {
+    executeQuery.mockReset();
+    bcrypt.hash.mockReset();
+    bcrypt.hash.mockResolvedValue('new-hash');
+  });
+
+  // req.admin is what requireAuth sets from the verified login token.
+  const makeReq = (body, adminId = 7) => ({ admin: { id: adminId, role: 'admin' }, body });
+
+  it('updates the account from the login token, ignoring a userId in the body', async () => {
+    executeQuery.mockResolvedValueOnce({ affectedRows: 1 });
+
+    const req = makeReq({ userId: 1, fullName: 'New Admin', password: 'long-enough-pw' });
+    const res = makeRes();
+
+    await setupAdminProfile(req, res);
+
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ success: true }));
+    expect(executeQuery).toHaveBeenCalledOnce();
+    const [sql, params] = executeQuery.mock.calls[0];
+    expect(params).toEqual(['New Admin', 'new-hash', 7]);
+    expect(params).not.toContain(1);
+    expect(sql).toMatch(/must_change_password = 1/);
+  });
+
+  it('returns 409 and changes nothing once the account has already finished setup', async () => {
+    executeQuery.mockResolvedValueOnce({ affectedRows: 0 });
+
+    const req = makeReq({ fullName: 'Admin', password: 'long-enough-pw' });
+    const res = makeRes();
+
+    await setupAdminProfile(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(409);
+    expect(res.json.mock.calls[0][0].success).toBeUndefined();
+  });
+
+  it.each([
+    ['too short', 'short'],
+    ['missing', undefined],
+    ['not a string', 12345678],
+  ])('returns 400 without touching the DB when the password is %s', async (_label, password) => {
+    const req = makeReq({ fullName: 'Admin', password });
+    const res = makeRes();
+
+    await setupAdminProfile(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(bcrypt.hash).not.toHaveBeenCalled();
+    expect(executeQuery).not.toHaveBeenCalled();
   });
 });
