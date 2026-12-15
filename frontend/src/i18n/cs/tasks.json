@@ -579,6 +579,34 @@
       }
     }
   },
+  "customSpeech": {
+    "name": "Vlastní řečová úloha",
+    "description": "Řečová úloha, jejíž název a instrukce napíšete sami, zvlášť pro každý jazyk protokolu. Účastník mluví, zatímco examinátor nahrává; karty s instrukcemi se v desktopové aplikaci zobrazí jako samostatné odstavce. Běží v desktopové aplikaci.",
+    "params": {
+      "texts": {
+        "label": "Texty"
+      },
+      "duration": {
+        "label": "Cílová délka (s)"
+      },
+      "repeat": {
+        "label": "Počet provedení"
+      },
+      "recordVideo": {
+        "label": "Nahrávat také video",
+        "help": "Kamera natáčí každý pokus současně se zvukem. Pokud kamera není k dispozici, úloha nahrává pouze zvuk."
+      },
+      "canRepeat": {
+        "label": "Povolit opakování"
+      },
+      "canSkip": {
+        "label": "Povolit přeskočení"
+      },
+      "showIndicator": {
+        "label": "Zobrazit indikátor hlasitosti"
+      }
+    }
+  },
   "d15colour": {
     "name": "Test barevného vidění D-15",
     "description": "Test barevného vidění, při kterém účastník řadí 15 barevných kloboučků do posloupnosti. Obsahuje verzi se sytými barvami (Farnsworth) a s odbarvenými barvami (Lanthony).",

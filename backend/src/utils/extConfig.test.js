@@ -358,6 +358,28 @@ describe('htmlToParagraphs', () => {
   });
 });
 
+describe('entity decoding on emission', () => {
+  it('decodes named and numeric entities in one pass (&amp; never decodes twice)', () => {
+    expect(htmlToParagraphs('Caf&eacute; &#60;3 &#x2192; &scaron;')).toEqual(['Café <3 → š']);
+    expect(htmlToParagraphs('&amp;lt;bold&amp;gt;x')).toEqual(['&lt;bold&gt;x']);
+    expect(htmlToParagraphs('&unknown; &amp;amp;')).toEqual(['&unknown; &amp;']);
+  });
+  it('an entity-made <bold>/<italic> gets a word joiner so the desktop does not style it', () => {
+    expect(htmlToParagraphs('&lt;bold&gt;x&lt;/bold&gt; &#60;italic>y')).toEqual(['<\u2060bold>x<\u2060/bold> <\u2060italic>y']);
+    expect(htmlToParagraphs('<b>real</b> &lt;b&gt;')).toEqual(['<bold>real</bold> <b>']);
+  });
+  it('save then emit: Caf&eacute; &#60;3 is stored as "Café &lt;3" and emitted as "Café <3"', async () => {
+    const { sanitizeCardHtml } = await import('./customSpeechText.js');
+    const stored = sanitizeCardHtml('Caf&eacute; &#60;3');
+    expect(stored).toBe('Café &lt;3');
+    expect(htmlToParagraphs(stored)).toEqual(['Café <3']);
+    // the author typed the text "&lt;bold&gt;x": stored escaped, emitted as that literal text
+    expect(htmlToParagraphs(sanitizeCardHtml('&amp;lt;bold&amp;gt;x'))).toEqual(['&lt;bold&gt;x']);
+    // the author typed "<bold>x": stored escaped, emitted without styling
+    expect(htmlToParagraphs(sanitizeCardHtml('&lt;bold&gt;x'))).toEqual(['<\u2060bold>x']);
+  });
+});
+
 describe('resolveText', () => {
   it('substitutes translated param values and drops UI-only placeholders', () => {
     const out = resolveText('Say /{{phoneme}}/ for {{minDuration}} s. {{example}} Done.', { phoneme: 'a', minDuration: 10 }, 'phonation', 'en', locales);
@@ -366,5 +388,156 @@ describe('resolveText', () => {
   it('hoists object values (reading topic text) into the scope', () => {
     expect(resolveText('{{text}}', { topic: 'rainbow' }, 'reading', 'en', locales)).toMatch(/^When the sunlight/);
     expect(resolveText('Reading {{topic}}', { topic: 'rainbow' }, 'reading', 'en', locales)).toBe('Reading The Rainbow');
+  });
+});
+describe('customSpeech -> VOCAL CUSTOM with per-language author texts', () => {
+  // One protocol served in `languages` (default `def`), one customSpeech task.
+  const build = (params, { languages = ['cs', 'en', 'de'], def = 'cs' } = {}) => {
+    const args = CASES.custom_speech(locales);
+    args.site.config_json = { defaultLanguage: def, languages };
+    for (const a of args.projects[0].protocols) a.tasks = [{ id: 1, task_id: 13, task_order: 1, params, contents: [] }];
+    const out = buildExtConfig({ ...args, locales });
+    const task = out.config.protocols[0].tasks[0];
+    const s = (lang) => ({ title: out.config.strings[lang][task.titleKey], cards: task.instructionKeys.map((k) => out.config.strings[lang][k]) });
+    return { ...out, task, s };
+  };
+
+  it('emits subtype CUSTOM with the standard voice defaults and no audio example', () => {
+    const { task } = build({ texts: { en: { title: 'T', instructions: ['a'] } } });
+    expect(task).toMatchObject({ type: 'VOCAL', subtype: 'CUSTOM', length: 0, showIndicator: false, recordVideo: false, canRepeat: true, canSkip: false, nrepetition: 1 });
+    expect(task).not.toHaveProperty('audioExamplePath');
+    const t2 = build({ texts: {}, duration: '45', repeat: 0, showIndicator: 1, recordVideo: 'true', canRepeat: false, canSkip: true }).task;
+    expect(t2).toMatchObject({ length: 45, nrepetition: 1, showIndicator: true, recordVideo: true, canRepeat: false, canSkip: true });
+    expect(build({ repeat: 3 }).task.nrepetition).toBe(3);
+  });
+
+  it('serves each language its own title and cards, one key per card', () => {
+    const { task, s, fallbacks } = build({ texts: {
+      en: { title: 'Read', instructions: ['one', 'two'] },
+      cs: { title: 'Čtěte', instructions: ['jedna', 'dvě'] },
+      de: { title: 'Lesen', instructions: ['eins', 'zwei'] },
+    } });
+    expect(task.instructionKeys).toEqual(['p110_t1_instr1', 'p110_t1_instr2']);
+    expect(s('en')).toEqual({ title: 'Read', cards: ['one', 'two'] });
+    expect(s('cs')).toEqual({ title: 'Čtěte', cards: ['jedna', 'dvě'] });
+    expect(s('de')).toEqual({ title: 'Lesen', cards: ['eins', 'zwei'] });
+    expect(fallbacks).toEqual([]);
+  });
+
+  it('a language without text falls back to the default language, then the first written language', () => {
+    let r = build({ texts: { en: { title: 'Read', instructions: ['one'] }, cs: { title: 'Čtěte', instructions: ['jedna'] } } });
+    expect(r.s('de')).toEqual({ title: 'Čtěte', cards: ['jedna'] }); // default cs
+    expect(r.fallbacks).toEqual([
+      { protocol: 'Custom speech', order: 1, category: 'customSpeech', language: 'de', field: 'title', from: 'cs' },
+      { protocol: 'Custom speech', order: 1, category: 'customSpeech', language: 'de', field: 'instructions', from: 'cs' },
+    ]);
+    // default language empty too: first language with text, in sorted code order
+    r = build({ texts: { en: { title: 'Read', instructions: ['one'] }, de: { title: 'Lesen', instructions: ['eins'] }, cs: { title: ' ', instructions: [''] } } });
+    expect(r.s('cs')).toEqual({ title: 'Lesen', cards: ['eins'] });
+    // a language outside the served set still counts as a source
+    r = build({ texts: { fr: { title: 'Lisez', instructions: ['un'] } } });
+    expect(r.s('en')).toEqual({ title: 'Lisez', cards: ['un'] });
+  });
+
+  it('no text anywhere: translated task name and no instruction keys', () => {
+    for (const params of [{}, { texts: {} }, { texts: { en: { title: '', instructions: ['<p> </p>', ''] } } }, { texts: { en: null } }]) {
+      const { task, s, config } = build(params);
+      expect(task.instructionKeys).toEqual([]);
+      expect(s('en').title).toBe(locales.en.tasks.customSpeech?.name || 'customSpeech');
+      expect(s('cs').title).toBe(locales.cs.tasks.customSpeech?.name || locales.en.tasks.customSpeech?.name || 'customSpeech');
+      expect(config.strings.en).not.toHaveProperty('p110_t1_instr1');
+    }
+  });
+
+  it('title-only and cards-only languages fall back field by field', () => {
+    const { s } = build({ texts: {
+      cs: { title: 'Čtěte', instructions: ['jedna'] },
+      en: { title: 'Read only a title' },
+      de: { title: '', instructions: ['nur Karten'] },
+    } });
+    expect(s('en')).toEqual({ title: 'Read only a title', cards: ['jedna'] });
+    expect(s('de')).toEqual({ title: 'Čtěte', cards: ['nur Karten'] });
+  });
+
+  it('pads languages with fewer cards with "" up to the longest', () => {
+    const { task, s } = build({ texts: {
+      en: { title: 'Read', instructions: ['one', 'two', 'three'] },
+      cs: { title: 'Čtěte', instructions: ['jedna', '', '<br>'] },
+    } });
+    expect(task.instructionKeys).toHaveLength(3);
+    expect(s('cs').cards).toEqual(['jedna', '', '']); // empty cards dropped, then padded
+    expect(s('de').cards).toEqual(['jedna', '', '']); // falls back to cs
+    expect(s('en').cards).toEqual(['one', 'two', 'three']);
+  });
+
+  it('converts card markup inline and never splits a card', () => {
+    const { task, s } = build({ texts: { en: { title: 'Plain title', instructions: [
+      '<strong>Say</strong> it <em>slowly</em>.<br>Then <i>stop</i>.',
+      '<span style="color:red">Kept</span> &lt;text&gt; &amp; <u>more</u>&nbsp;here',
+      'Para one<br><br>para two',
+      '<b>Press START</b>',
+    ] } } }, { languages: ['en'], def: 'en' });
+    expect(task.instructionKeys).toHaveLength(4);
+    expect(s('en')).toEqual({ title: 'Plain title', cards: [
+      '<bold>Say</bold> it <italic>slowly</italic>.\nThen <italic>stop</italic>.',
+      'Kept <text> & more here',
+      'Para one\n\npara two',
+      '<bold>Press START</bold>',
+    ] });
+  });
+
+  it('cards with nothing but markup and whitespace-only titles count as empty (fallback applies)', () => {
+    const { task, s, fallbacks } = build({ texts: {
+      cs: { title: ' \n\t ', instructions: ['<b></b>', '<em><br></em>', '<p><strong> </strong></p>'] },
+      en: { title: 'Real', instructions: ['real'] },
+    } });
+    expect(task.instructionKeys).toHaveLength(1);
+    expect(s('cs')).toEqual({ title: 'Real', cards: ['real'] });
+    expect(fallbacks.filter((f) => f.language === 'cs').map((f) => [f.field, f.from])).toEqual([['title', 'en'], ['instructions', 'en']]);
+  });
+
+  it('a title is plain text: whitespace collapsed, nothing stripped or decoded', () => {
+    const t = (title) => build({ texts: { en: { title, instructions: ['x'] } } }, { languages: ['en'], def: 'en' }).s('en').title;
+    expect(t('  Say <name>\n now ')).toBe('Say <name> now');
+    expect(t('a<br>b &amp; <b>c</b>')).toBe('a<br>b &amp; <b>c</b>');
+  });
+
+  it('fallbacks: no text anywhere reports only the task-name title (from: null), no instructions entries', () => {
+    const { fallbacks } = build({ texts: {} }, { languages: ['cs', 'en'], def: 'cs' });
+    expect(fallbacks).toEqual(['cs', 'en'].map((language) => ({ protocol: 'Custom speech', order: 1, category: 'customSpeech', language, field: 'title', from: null })));
+  });
+
+  it('fallbacks: the only language with text is not served -> every served language reports it as the source', () => {
+    const { s, fallbacks, config } = build({ texts: { de: { title: 'Lesen', instructions: ['eins'] } } }, { languages: ['cs', 'en'], def: 'cs' });
+    expect(config.languages).toEqual(['cs', 'en']);
+    expect(s('cs')).toEqual({ title: 'Lesen', cards: ['eins'] });
+    expect(s('en')).toEqual({ title: 'Lesen', cards: ['eins'] });
+    expect(fallbacks.map((f) => [f.language, f.field, f.from])).toEqual([
+      ['cs', 'title', 'de'], ['cs', 'instructions', 'de'], ['en', 'title', 'de'], ['en', 'instructions', 'de'],
+    ]);
+  });
+
+  it('a variant own entry for its language wins over the primary copy', () => {
+    const args = CASES.custom_speech(locales);
+    args.site.config_json = { defaultLanguage: 'cs', languages: ['cs', 'en'] };
+    const [en, cs] = args.projects[0].protocols;
+    args.projects[0].protocols = [en, cs];
+    en.tasks = [{ id: 1, task_id: 13, task_order: 1, params: { texts: { en: { title: 'EN', instructions: ['e'] } } }, contents: [] }];
+    cs.tasks = [{ id: 2, task_id: 13, task_order: 1, params: { texts: { cs: { title: 'CS', instructions: ['c'] } } }, contents: [] }];
+    const { config } = buildExtConfig({ ...args, locales });
+    expect(config.strings.cs.p110_t1_title).toBe('CS');
+    expect(config.strings.en.p110_t1_title).toBe('EN');
+  });
+
+  it('custom_speech sample: three CUSTOM tasks, fallbacks and padding as documented', () => {
+    const { config } = all.custom_speech;
+    const [t1, t2, t3] = config.protocols[0].tasks;
+    expect(config.protocols[0].tasks.map((t) => t.subtype)).toEqual(['CUSTOM', 'CUSTOM', 'CUSTOM']);
+    expect(t1.instructionKeys).toHaveLength(3);
+    expect(config.strings.cs[t1.instructionKeys[2]]).toBe('');
+    expect(config.strings.de[t1.titleKey]).toBe('Přečtěte větu');
+    expect(config.strings.cs[t2.titleKey]).toBe('Count to ten');
+    expect(t2.instructionKeys).toHaveLength(1);
+    expect(t3.instructionKeys).toEqual([]);
   });
 });

@@ -65,6 +65,7 @@ a.pe-lang:hover { background: var(--surface-2); }
 .pe-task-num { width: 20px; color: var(--text-3); font-variant-numeric: tabular-nums; text-align: right; }
 .pe-task-body { flex: 1; min-width: 0; }
 .pe-task-title { font-weight: 600; }
+.pe-task-kind { font-weight: 400; color: var(--text-3); font-size: 0.9em; }
 .pe-task-tools { display: inline-flex; gap: var(--s-1); }
 .pe-empty { display: flex; flex-direction: column; gap: var(--s-1); align-items: center; padding: var(--s-6) var(--s-4); color: var(--text-2); border-bottom: 0; }
 .pe-empty.tasks-error { color: var(--bad); }

@@ -5,7 +5,7 @@ import { taskBaseConfig } from "../../config/tasksBase";
 import { translateTaskName, translateTaskDescription, getAllParams, getDefaultParams } from "../../utils/translations";
 import { Icon, IconButton } from "../ui";
 import InfoTooltip from "../InfoToolTip/InfoToolTip";
-import { defaultLabel } from "./paramText";
+import { defaultLabel, isPlainObject } from "./paramText";
 
 export default function TaskList({ onCreate }) {
   const { t } = useTranslation(["admin", "tasks", "common"]);
@@ -74,7 +74,8 @@ export default function TaskList({ onCreate }) {
                             <InfoTooltip title={name} text={translateTaskDescription(category)} />
                           </div>
                           <div className="pe-params">
-                            {Object.entries(params).map(([key, p], i) => (
+                            {/* Structured params (customSpeech texts) have no one-line default to show */}
+                            {Object.entries(params).filter(([key, p]) => !isPlainObject(defaults[key] ?? p.default)).map(([key, p], i) => (
                               <span key={key}>
                                 {i > 0 && " · "}
                                 <strong>{p.label}:</strong> <em>{defaultLabel(p, defaults[key] ?? p.default ?? "", yn)}</em>

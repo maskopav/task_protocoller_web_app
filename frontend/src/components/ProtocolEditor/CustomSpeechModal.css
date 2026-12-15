@@ -1,0 +1,149 @@
+/* src/components/ProtocolEditor/CustomSpeechModal.css — the custom speech task dialog */
+.csm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  container-type: inline-size;
+}
+
+/* Language tabs (buttons, not links: the kit's Tabs follow the URL) */
+.csm-tabs {
+  display: flex;
+  gap: var(--s-1, 4px);
+  border-bottom: 1px solid var(--border);
+}
+.csm-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  color: var(--text-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+.csm-tab:hover { color: var(--text); }
+.csm-tab-active { color: var(--text); border-bottom-color: var(--accent); }
+.csm-tab-orphan { font-style: italic; color: var(--text-3); }
+.csm-tab-warn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--warn-soft);
+  color: var(--warn-text);
+  border: 1px solid var(--warn);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.csm-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+@container (max-width: 720px) {
+  .csm-body { grid-template-columns: minmax(0, 1fr); }
+}
+
+.csm-editor { display: flex; flex-direction: column; gap: 0.6rem; min-width: 0; }
+.csm-lang-warning { margin-top: 0; }
+.csm-note {
+  padding: 0.5rem 0.8rem;
+  border-radius: var(--r-md, 6px);
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+.csm-field { display: flex; flex-direction: column; gap: 4px; font-weight: 600; }
+.csm-field input {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--sharp-radius, 4px);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.csm-cards-head { display: flex; flex-direction: column; gap: 2px; }
+.csm-cards-label { font-weight: 600; }
+.csm-hint { color: var(--muted); font-size: 0.85rem; }
+
+.csm-cards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem; }
+.csm-card {
+  border: 1px solid var(--border);
+  border-radius: var(--r-md, 6px);
+  padding: 0.5rem 0.6rem;
+  background: var(--surface, #fff);
+}
+.csm-card-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.csm-card-num { font-size: 0.85rem; font-weight: 600; color: var(--text-2); }
+.csm-card-tools { display: inline-flex; gap: 2px; }
+.csm-up svg { transform: rotate(-90deg); }
+.csm-down svg { transform: rotate(90deg); }
+
+.csm-card-editor { display: flex; flex-direction: column; gap: 4px; margin-top: 4px; }
+.csm-format { display: inline-flex; gap: 4px; }
+.csm-format-btn {
+  min-width: 28px;
+  height: 26px;
+  border: 1px solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface-2);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.csm-format-btn:hover { background: var(--accent-soft); }
+.csm-card-input {
+  min-height: 3.2em;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--sharp-radius, 4px);
+  background: white;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.csm-card-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(55, 100, 223, 0.12);
+  outline: none;
+}
+.csm-card-input.csm-empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-3);
+  pointer-events: none;
+}
+
+
+.csm-preview { margin-top: 0; position: sticky; top: 0; }
+.csm-preview > label { font-weight: 600; }
+.csm-preview-screen { margin-top: 0.5rem; }
+.csm-preview-title { font-weight: 700; font-size: 1.05rem; }
+.csm-preview .instructions-preview-card { margin-bottom: 0; }
+.csm-preview-empty { color: var(--muted); font-style: italic; }
+
+.csm-error { margin: 0; }
+.csm-settings-head { margin: 0.5rem 0 0; font-size: 1rem; }
+
+.csm-from {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+.csm-preview .instructions-preview-card p { margin: 0 0 0.4em; }
+.csm-preview .instructions-preview-card p:last-child { margin-bottom: 0; }
+.csm-counter { align-self: flex-end; color: var(--text-3); font-size: 0.8rem; }
+.csm-counter-over { color: var(--danger, #c0392b); font-weight: 600; }
+.csm-add-row { display: flex; align-items: center; gap: 0.6rem; }

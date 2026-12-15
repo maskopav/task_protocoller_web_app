@@ -599,3 +599,39 @@ could not reach it, and so had no example button.
   `appReleaseLogic.test.js`.
 - **Deploy**: backend and frontend together (the page needs `/app-release`). Set `PUBLIC_BASE_URL`
   in the server's `.env` (see `container_deployment.md`).
+
+## Custom speech task (2026-12-14)
+
+New task kind `customSpeech` (type `voice`, seeded as `tasks` row 13 in `seed_all.sql`). The author
+writes its title and instruction cards per language in `params.texts`
+(`{ <lang>: { title, instructions: [cardHtml, …] } }`) plus the standard voice settings (`duration`,
+`repeat`, `canRepeat`, `canSkip`, `showIndicator`, `recordVideo`). `extConfig.js` emits it as `VOCAL` /
+`CUSTOM`, one instruction key per card, no example audio; a language without text falls back to
+another language (rules in `config_alignment_decision_table.md`, Row 12) and `buildExtConfig` reports
+each fallback in its new `fallbacks` result, which `/site-config` logs as a WARN.
+`prepareProtocolSave` rejects a malformed `texts` with 400 `custom_speech_texts_invalid`
+(`{ index, detail }`; shape and size limits in `fieldValidation.js` `customSpeechTextsError`); empty
+languages are allowed. New sample `docs/ext_app_samples/custom_speech.json`.
+
+- **Deploy**: an existing database lacks the `tasks` row, so the editor cannot save the new task.
+  Add it once with the idempotent `INSERT` in `container_deployment.md` (Routine redeploy); no DB
+  recreate is needed.
+- **Sanitized on save**: `prepareProtocolSave` rewrites `params.texts` before it is stored
+  (`backend/src/utils/customSpeechText.js`): cards keep only `<strong>`, `<em>` and `<br>` without
+  attributes (`<b>`/`<i>` mapped, other tags unwrapped, script/style/iframe/svg/… dropped with their
+  content, comments dropped, blocks → `<br>`; text is canonical: every named/numeric entity decoded,
+  then only `& < >` re-escaped, `backend/src/utils/htmlEntities.js`); titles are plain text, trimmed with
+  whitespace collapsed. Size limits are checked again on the sanitized value (same 400). On emission
+  `extConfig` decodes entities in one pass, and an entity-made `<bold>`/`<italic>` (an author typing
+  "&lt;bold&gt;") gets a zero-width WORD JOINER after the `<`, because the desktop's RichTextParser
+  styles every literal `<bold>` and has no escape. This covers the REST API and MCP `save_protocol`. One-off: the library copy
+  (`libraryController`) copies stored params as-is, so rows saved before this change are not
+  re-sanitized; the frontend also sanitizes card HTML on load (`normalizeCardHtml`).
+- **Deploy together**: the backend's task-name fallback (no title in any language) and
+  `custom_speech.json` read the frontend's `tasks.json` (`customSpeech.name`, via `I18N_PATH` /
+  `frontend/src/i18n`), so deploy backend and frontend (with the locales) from the same commit.
+- **MCP**: `save_protocol` goes through `prepareProtocolSave` (validated and sanitized as above);
+  the `texts` shape and the per-language preview live in `backend/src/mcp/customSpeech.js` and
+  `protocolPreview.js`.
+- **Samples**: regenerating `docs/ext_app_samples/` also absorbed earlier drift unrelated to this
+  feature (READING's third passage key, `tasks.json` typo fixes such as "should last at least").

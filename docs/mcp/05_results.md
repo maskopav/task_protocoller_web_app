@@ -70,6 +70,15 @@ All of these are recorded in `01_spec.md`.
 - **Passing a `protocol_group_id` always means "new version".** The web API's group-without-editing combination is not offered.
 - **There are 19 tools, not 18.** `whoami` was missing from the first count.
 
+## Custom speech task (2026-12-14)
+
+- `backend/src/mcp/customSpeech.js`: the help text, tasksBase defaults, the per-language view (same fallback chain as `extConfig.js`) and the texts diff.
+- `list_task_catalog`: the `customSpeech` entry carries `about` and `defaults`. `save_protocol` and its `params` field point to it.
+- `save_protocol`: missing customSpeech params get the tasksBase defaults. The preview adds `customSpeech.tasks[]` (per language title, cards and fallback source) and `diff.tasks.textChanges`.
+- Card HTML is not sanitized in MCP: `prepareProtocolSave` does it for every save path.
+- Tests: `backend/src/mcp/customSpeech.test.js` (9).
+- The fallback chain is copied from `extConfig.js` `resolveCustomSpeechTexts`, which is not exported. Exporting it would let MCP call it instead.
+
 ## Open
 
 1. **HTTPS through malenia (criterion 11).** `malenia.feld.cvut.cz` timed out from the deploy machine. Whoever can reach it should run "MCP server (AI assistants)" step 5 in `container_deployment.md`. `https_required` there means the outer proxy does not send `X-Forwarded-Proto: https`. 401 means it drops `Authorization`. Either fix it at malenia, or set `MCP_ALLOW_HTTP=true` and accept that the container cannot tell HTTP from HTTPS.

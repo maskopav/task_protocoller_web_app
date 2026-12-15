@@ -10,6 +10,7 @@ import {
   getDefaultParams,
 } from "../../utils/translations";
 import { taskDurationWarnings } from "../../utils/validation";
+import { isPlainObject } from "./paramText";
 
 export default function TaskModal({
   open,
@@ -66,6 +67,8 @@ export default function TaskModal({
       <div className="modal-form">
         {Object.keys(params).map((param) => {
           const paramInfo = params[param];
+          // Structured params (customSpeech texts) have their own dialog, never a text input here.
+          if (isPlainObject(editingData?.[param] ?? paramInfo.default)) return null;
 
           const currentValue = editingData?.[param];
           const value =

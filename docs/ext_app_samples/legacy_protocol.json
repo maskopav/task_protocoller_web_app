@@ -15,7 +15,7 @@
       "name": "Legacy protocol",
       "version": 1,
       "project": "Legacy Study",
-      "recordingsFileName": "${installationId}_${taskIndex}_${task.subtype}_Rep${repetition}",
+      "recordingsFileName": "${siteName}_${taskIndex}_${task.subtype}_Rep${repetition}",
       "patientFields": [
         {
           "name": "patient_code",

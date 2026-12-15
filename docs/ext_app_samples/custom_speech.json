@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "configVersion": "2026-09-10.093000",
+  "siteName": "Sample Site",
+  "defaultLanguage": "cs",
+  "languages": [
+    "cs",
+    "de",
+    "en"
+  ],
+  "defaultMicName": "",
+  "enableEditor": false,
+  "indicatorType": "CIRCLE",
+  "useCalibration": true,
+  "protocols": [
+    {
+      "name": "Custom speech",
+      "version": 1,
+      "project": "Custom Speech Study",
+      "protocolInstructionsPdfUrl": "https://example.org/manuals/protocol_manual_2026.pdf",
+      "recordingsFileName": "${field.patient_code}_${installationId}_${taskIndex}_${task.subtype}_Rep${repetition}",
+      "patientFields": [
+        {
+          "name": "patient_code",
+          "labelKey": "p110_f_patient_code_label",
+          "helpKey": "p110_f_patient_code_help",
+          "placeholder": "HC001",
+          "regex": "[A-Za-z0-9_-]+",
+          "required": true
+        }
+      ],
+      "tasks": [
+        {
+          "type": "VOCAL",
+          "subtype": "CUSTOM",
+          "titleKey": "p110_t1_title",
+          "canRepeat": true,
+          "canSkip": false,
+          "nrepetition": 2,
+          "instructionKeys": [
+            "p110_t1_instr1",
+            "p110_t1_instr2",
+            "p110_t1_instr3"
+          ],
+          "length": 20,
+          "showIndicator": false,
+          "recordVideo": false
+        },
+        {
+          "type": "VOCAL",
+          "subtype": "CUSTOM",
+          "titleKey": "p110_t2_title",
+          "canRepeat": true,
+          "canSkip": true,
+          "nrepetition": 1,
+          "instructionKeys": [
+            "p110_t2_instr1"
+          ],
+          "length": 30,
+          "showIndicator": true,
+          "recordVideo": true
+        },
+        {
+          "type": "VOCAL",
+          "subtype": "CUSTOM",
+          "titleKey": "p110_t3_title",
+          "canRepeat": true,
+          "canSkip": false,
+          "nrepetition": 1,
+          "instructionKeys": [],
+          "length": 30,
+          "showIndicator": false,
+          "recordVideo": false
+        }
+      ]
+    }
+  ],
+  "strings": {
+    "cs": {
+      "p110_t1_title": "Přečtěte větu",
+      "p110_t1_instr1": "<bold>Přečtěte</bold> větu na kartě <italic>nahlas</italic>.",
+      "p110_t1_instr2": "<bold>Stiskněte START</bold>, až budete připraveni.",
+      "p110_t1_instr3": "",
+      "p110_t2_title": "Count to ten",
+      "p110_t2_instr1": "Count from one to ten.",
+      "p110_t3_title": "Vlastní řečová úloha",
+      "p110_f_patient_code_label": "Kód účastníka",
+      "p110_f_patient_code_help": "Studijní kód účastníka, např. HC001."
+    },
+    "de": {
+      "p110_t1_title": "Přečtěte větu",
+      "p110_t1_instr1": "<bold>Přečtěte</bold> větu na kartě <italic>nahlas</italic>.",
+      "p110_t1_instr2": "<bold>Stiskněte START</bold>, až budete připraveni.",
+      "p110_t1_instr3": "",
+      "p110_t2_title": "Count to ten",
+      "p110_t2_instr1": "Count from one to ten.",
+      "p110_t3_title": "Eigene Sprechaufgabe",
+      "p110_f_patient_code_label": "Teilnehmercode",
+      "p110_f_patient_code_help": "Studiencode des Teilnehmers, z. B. HC001."
+    },
+    "en": {
+      "p110_t1_title": "Read the sentence",
+      "p110_t1_instr1": "<bold>Read</bold> the sentence on the card <italic>aloud</italic>.",
+      "p110_t1_instr2": "Speak at your usual pace.\nTake a breath first.",
+      "p110_t1_instr3": "<bold>Press START</bold> when you are ready & STOP when done.",
+      "p110_t2_title": "Count to ten",
+      "p110_t2_instr1": "Count from one to ten.",
+      "p110_t3_title": "Custom speech task",
+      "p110_f_patient_code_label": "Participant code",
+      "p110_f_patient_code_help": "Study code of the participant, e.g. HC001."
+    }
+  }
+}

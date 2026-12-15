@@ -33,7 +33,9 @@
     "instructions_pdf_url_invalid": "Příručka k protokolu musí být adresa http(s).",
     "protocol_save_failed": "Protokol se nepodařilo uložit. Zkuste to prosím znovu.",
     "project_required": "Vyberte pro tento protokol studii.",
-    "wrong_project": "Tento protokol patří do jiné studie."
+    "wrong_project": "Tento protokol patří do jiné studie.",
+    "custom_speech_texts_invalid": "Texty vlastní řečové úlohy jsou neplatné nebo příliš dlouhé. Zkontrolujte názvy a karty s instrukcemi.",
+    "invalid_question_rule": "Dotazník obsahuje neplatné podmíněné pravidlo. Zkontrolujte nastavení „Zobrazit tuto otázku pouze při…“."
   },
   "adminLogin": {
     "title": "Vítejte v aplikaci Recita Studio",
@@ -146,6 +148,35 @@
       "ruleSource": "Otázka, na které pravidlo závisí",
       "ruleAnswers": "Odpovědi, při kterých se otázka zobrazí",
       "ruleNoAnswers": "Není vybrána žádná odpověď: pravidlo se nepoužije, dokud nezaškrtnete alespoň jednu odpověď."
+    },
+    "customSpeech": {
+      "languages": "Jazyk textu",
+      "notProtocolLanguage": "Není jazykem tohoto protokolu. Text zůstává uložen u úlohy, ale použije se, jen pokud protokol tento jazyk znovu získá.",
+      "taskTitle": "Název",
+      "taskTitlePlaceholder": "Zobrazí se nad instrukcemi, např. Přečtěte větu",
+      "cards": "Karty s instrukcemi",
+      "cardsHint": "Karta 1 se zobrazí samostatně; ostatní karty se zobrazí společně v druhém rámečku, každá jako samostatný odstavec. Při dalších provedeních se karta 1 nahradí textem „Proveďte prosím stejnou úlohu znovu.“ a ostatní se skryjí. Zachová se pouze tučné písmo a kurzíva. „{length}“ v kartě se nahradí cílovou délkou.",
+      "card": "Karta {{n}}",
+      "cardPlaceholder": "Text karty…",
+      "addCard": "Přidat kartu",
+      "removeCard": "Odebrat kartu",
+      "moveUp": "Posunout nahoru",
+      "moveDown": "Posunout dolů",
+      "bold": "Tučně (Ctrl+B)",
+      "italic": "Kurzíva (Ctrl+I)",
+      "noText": "Napište název nebo alespoň jednu kartu alespoň v jednom jazyce.",
+      "settings": "Nastavení",
+      "preview": "Náhled ({{lang}})",
+      "previewEmpty": "Zatím není co zobrazit.",
+      "noTitle": "V tomto jazyce chybí název — desktopová aplikace použije název v jiném jazyce (obvykle {{lang}}).",
+      "noTitleAnywhere": "V tomto jazyce chybí název — desktopová aplikace zobrazí název úlohy.",
+      "noCards": "V tomto jazyce chybí instrukce — desktopová aplikace použije karty v jiném jazyce (obvykle {{lang}}).",
+      "noCardsAnywhere": "V tomto jazyce chybí instrukce — desktopová aplikace žádné nezobrazí.",
+      "fromLanguage": "obvykle z jazyka {{lang}}",
+      "cardCounter": "{{count}} / {{max}} znaků (včetně formátování)",
+      "cardLimit": "Nejvýše {{max}} karet.",
+      "tooLong": "Karta {{n}} ({{lang}}) je příliš dlouhá: {{count}} z nejvýše {{max}} znaků včetně formátování.",
+      "tooManyLanguages": "Texty lze zadat nejvýše v {{max}} jazycích."
     },
     "tooltips": {
       "edit": "Upravit tuto úlohu",

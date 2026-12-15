@@ -33,7 +33,9 @@
     "instructions_pdf_url_invalid": "The protocol manual must be an http(s) URL.",
     "protocol_save_failed": "The protocol could not be saved. Please try again.",
     "project_required": "Choose a study for this protocol.",
-    "wrong_project": "This protocol belongs to a different study."
+    "wrong_project": "This protocol belongs to a different study.",
+    "custom_speech_texts_invalid": "The texts of a custom speech task are invalid or too long. Check the titles and instruction cards.",
+    "invalid_question_rule": "A questionnaire has an invalid conditional rule. Check the “Only show this question if…” settings."
   },
   "adminLogin": {
     "title": "Welcome to Recita Studio",
@@ -146,6 +148,35 @@
       "ruleSource": "Question the rule depends on",
       "ruleAnswers": "Answers that show this question",
       "ruleNoAnswers": "No answer selected: the rule is ignored until you tick at least one answer."
+    },
+    "customSpeech": {
+      "languages": "Text language",
+      "notProtocolLanguage": "Not a language of this protocol. The text is kept with the task but only used if the protocol gets this language again.",
+      "taskTitle": "Title",
+      "taskTitlePlaceholder": "Shown above the instructions, e.g. Read the sentence",
+      "cards": "Instruction cards",
+      "cardsHint": "Card 1 is shown on its own; the remaining cards are shown together in a second box, each as a separate paragraph. On later runs, card 1 is replaced by “Please perform the same task again.” and the rest are hidden. Only bold and italic are kept. “{length}” in a card is replaced by the target duration.",
+      "card": "Card {{n}}",
+      "cardPlaceholder": "Text of the card…",
+      "addCard": "Add card",
+      "removeCard": "Remove card",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "bold": "Bold (Ctrl+B)",
+      "italic": "Italic (Ctrl+I)",
+      "noText": "Write a title or at least one card in at least one language.",
+      "settings": "Settings",
+      "preview": "Preview ({{lang}})",
+      "previewEmpty": "Nothing to show yet.",
+      "noTitle": "No title in this language — the desktop app will use another language's title (usually {{lang}}).",
+      "noTitleAnywhere": "No title in this language — the desktop app will show the task name.",
+      "noCards": "No instructions in this language — the desktop app will use another language's cards (usually {{lang}}).",
+      "noCardsAnywhere": "No instructions in this language — the desktop app will show none.",
+      "fromLanguage": "usually from {{lang}}",
+      "cardCounter": "{{count}} / {{max}} characters (formatting included)",
+      "cardLimit": "At most {{max}} cards.",
+      "tooLong": "Card {{n}} ({{lang}}) is too long: {{count}} of at most {{max}} characters, formatting included.",
+      "tooManyLanguages": "Texts can be given in at most {{max}} languages."
     },
     "tooltips": {
       "edit": "Edit this task",

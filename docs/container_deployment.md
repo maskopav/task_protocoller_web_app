@@ -82,6 +82,15 @@ The schema is not migrated: when it changes, the database is recreated from `cre
 `create_views.sql` and the seeds with `runInit.js` (existing data is discarded). There is no
 `db:permissions` step any more.
 
+**New task kinds need their `tasks` row.** The editor maps a task category to its `tasks.id`, so a
+category missing from an existing database cannot be saved. The seed adds new kinds for fresh
+databases; on a database from before the kind existed, add the row once (idempotent, keeps data).
+Custom speech task (`customSpeech`, Recita Studio after 2026-12-14):
+
+```bash
+ssh share_web "cd /opt/task-protocoller/backend && sudo -u taskprot npm run db:sql -- -e \"INSERT INTO tasks (category, type_id) SELECT 'customSpeech', id FROM task_types WHERE type='voice' AND NOT EXISTS (SELECT 1 FROM tasks WHERE category='customSpeech');\""
+```
+
 Without rsync, ship exactly the git-tracked backend files with tar. Build the archive **first**
 and only clear the server side once it exists. `--force-local` stops GNU tar from reading `C:` in a
 Windows path as a remote host:

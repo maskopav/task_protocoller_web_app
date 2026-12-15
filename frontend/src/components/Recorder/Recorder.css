@@ -338,3 +338,12 @@
 .recording-area.is-shifted .timer-wrapper {
   padding: 0;
 }
+
+/* customSpeech (author-written) instructions: card 1 on its own, cards 2..n in a second block */
+.custom-speech-instructions p { margin: 0 0 0.6em; }
+.custom-speech-instructions .custom-speech-rest {
+  margin-top: 0.8em;
+  padding-top: 0.8em;
+  border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+.custom-speech-instructions p:last-child { margin-bottom: 0; }

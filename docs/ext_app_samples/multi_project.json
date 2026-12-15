@@ -69,7 +69,8 @@
           "nrepetition": 1,
           "instructionKeys": [
             "p10_t3_instr1",
-            "p10_t3_instr2"
+            "p10_t3_instr2",
+            "p10_t3_instr3"
           ],
           "length": 150,
           "showIndicator": false,
@@ -215,7 +216,8 @@
           "nrepetition": 1,
           "instructionKeys": [
             "p10_t3_instr1",
-            "p10_t3_instr2"
+            "p10_t3_instr2",
+            "p10_t3_instr3"
           ],
           "length": 150,
           "showIndicator": false,
@@ -307,7 +309,7 @@
   "strings": {
     "en": {
       "p10_t1_title": "Prolonged phonation - /aaa/",
-      "p10_t1_instr1": "<bold>Take a deep breath and sustain the vowel /aaa/ in one breath as long and as steadily as possible. The phonation should least 10 seconds.\nI will now play you an example.</bold>\n\n<italic>Press PLAY EXAMPLE to play the example.</italic>",
+      "p10_t1_instr1": "<bold>Take a deep breath and sustain the vowel /aaa/ in one breath as long and as steadily as possible. The phonation should last at least 10 seconds.\nI will now play you an example.</bold>\n\n<italic>Press PLAY EXAMPLE to play the example.</italic>",
       "p10_t1_instr2": "<bold>Start now.</bold>\n\n<italic>Press the START button to begin recording. Wait until the participant is out of breath and then press STOP.\nDo not stop the participant; let them phonate as long as possible.\nIf the phonation is shorter than 10 seconds, encourage the participant to prolong it. Changing the pitch or lowering the loudness of the phonation often helps.</italic>",
       "p10_t2_title": "PATAKA",
       "p10_t2_instr1": "<bold>Please repeat the following syllables after me: /pa/-/ta/-/ka/.</bold>\n\n<italic>Say the syllables slowly, firmly and with clear pauses. Once the participant says the syllables correctly, continue with the next instruction:</italic>\n\n<bold>Take a deep breath before the task, then repeat these syllables as fast and as precisely as possible until I stop you. I will now play an example.</bold>\n\n<italic>Press PLAY EXAMPLE to play the example.</italic>",
@@ -315,6 +317,7 @@
       "p10_t3_title": "Reading - The North Wind and the Sun",
       "p10_t3_instr1": "<bold>Now I will ask you to read a short passage of text. If you use glasses, please put them on now.</bold>\n\n<italic>Give the participant the READING TEXT - The North Wind and the Sun.\nOffer the participant a text with a suitable font size.</italic>",
       "p10_t3_instr2": "<bold>Start now.</bold>\n\n<italic>Press the START button to begin recording. Wait until the participant finishes the task, then press the STOP button to end the recording.</italic>",
+      "p10_t3_instr3": "The North Wind and the Sun were disputing which was the stronger, when a traveller, came along wrapped in a warm cloak. They agreed that the one who first succeeded in, making the traveller take his cloak off should be considered stronger than the other. Then the North Wind blew as hard as he could, but the more he blew the more closely did the traveller fold his cloak around him, and at last the North Wind gave up the attempt. Then the Sun shone out warmly, and immediately the traveller took off his cloak. And so the North Wind was obliged to confess that the Sun was the stronger of the two.",
       "p10_t4_title": "Monologue - Free narration",
       "p10_t4_instr1": "<bold>Now I will ask you to talk to me continuously about something for at least 90 seconds. The choice of topic is entirely up to you. You can talk, for example, about your interests, your family or your work.</bold>\n\n<italic>The required length of the recorded monologue is at least 90 seconds.</italic>",
       "p10_t4_instr2": "<bold>You can start whenever you are ready.</bold>\n\n<italic>Press the START button to begin recording and the STOP button at the end of the task to end the recording.\nNote the monologue time. If the monologue is short or poor in content, try to extend the topic with follow-up questions or suggest a new topic. In the worst case, you can switch to a so-called guided discussion. In a guided discussion, try to ask open questions that require a long answer. The total monologue time, without long pauses and examiner questions, should be at least 90 seconds.</italic>",
@@ -324,7 +327,7 @@
       "p10_f_patient_code_label": "Participant code",
       "p10_f_patient_code_help": "Study code of the participant, e.g. HC001.",
       "p20_t1_title": "Prolonged phonation - /aaa/",
-      "p20_t1_instr1": "<bold>Take a deep breath and sustain the vowel /aaa/ in one breath as long and as steadily as possible. The phonation should least 10 seconds.\nI will now play you an example.</bold>\n\n<italic>Press PLAY EXAMPLE to play the example.</italic>",
+      "p20_t1_instr1": "<bold>Take a deep breath and sustain the vowel /aaa/ in one breath as long and as steadily as possible. The phonation should last at least 10 seconds.\nI will now play you an example.</bold>\n\n<italic>Press PLAY EXAMPLE to play the example.</italic>",
       "p20_t1_instr2": "<bold>Start now.</bold>\n\n<italic>Press the START button to begin recording. Wait until the participant is out of breath and then press STOP.\nDo not stop the participant; let them phonate as long as possible.\nIf the phonation is shorter than 10 seconds, encourage the participant to prolong it. Changing the pitch or lowering the loudness of the phonation often helps.</italic>",
       "p20_t2_title": "TA",
       "p20_t2_instr1": "<bold>Please repeat the following syllables after me: /ta/.</bold>\n\n<italic>Say the syllables slowly, firmly and with clear pauses. Once the participant says the syllables correctly, continue with the next instruction:</italic>\n\n<bold>Take a deep breath before the task, then repeat these syllables as fast and as precisely as possible until I stop you. I will now play an example.</bold>\n\n<italic>Press PLAY EXAMPLE to play the example.</italic>",

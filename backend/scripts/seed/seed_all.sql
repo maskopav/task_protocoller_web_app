@@ -55,4 +55,6 @@ VALUES
  (SELECT id FROM task_types WHERE type='cognitive')
 ),
 ('feedback', (SELECT id FROM task_types WHERE type='questionnaire')
+),
+('customSpeech', (SELECT id FROM task_types WHERE type='voice')
 );

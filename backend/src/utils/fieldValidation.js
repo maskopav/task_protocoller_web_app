@@ -105,6 +105,40 @@ export const normalizeSiteSettings = (obj) => {
   return { value };
 };
 
+// --- Custom speech task texts ---------------------------------------------------
+// protocol_tasks.params.texts of a customSpeech task: { <lang>: { title, instructions[] } },
+// one instructions entry per instruction card (inline HTML). Every language is
+// optional (the config falls back to another language's text), so only the shape
+// and sizes are checked. Emission: extConfig.js customSpeechTexts().
+export const CUSTOM_SPEECH_LIMITS = { languages: 20, title: 500, cards: 20, card: 5000 };
+const LANG_CODE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/;
+const isPlainObject = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+// null when acceptable (absent counts as acceptable), else the reason.
+export const customSpeechTextsError = (texts) => {
+  if (texts === undefined || texts === null) return null;
+  const L = CUSTOM_SPEECH_LIMITS;
+  if (!isPlainObject(texts)) return "texts must be an object keyed by language code";
+  const langs = Object.keys(texts);
+  if (langs.length > L.languages) return `texts has more than ${L.languages} languages`;
+  for (const lang of langs) {
+    if (!LANG_CODE.test(lang)) return `texts.${lang}: not a language code`;
+    const t = texts[lang];
+    if (t === null) continue;
+    if (!isPlainObject(t)) return `texts.${lang} must be an object { title, instructions }`;
+    if (t.title != null && typeof t.title !== "string") return `texts.${lang}.title must be a string`;
+    if (typeof t.title === "string" && t.title.length > L.title) return `texts.${lang}.title is longer than ${L.title} characters`;
+    if (t.instructions == null) continue;
+    if (!Array.isArray(t.instructions)) return `texts.${lang}.instructions must be an array of strings`;
+    if (t.instructions.length > L.cards) return `texts.${lang}.instructions has more than ${L.cards} cards`;
+    for (const [i, card] of t.instructions.entries()) {
+      if (typeof card !== "string") return `texts.${lang}.instructions[${i}] must be a string`;
+      if (card.length > L.card) return `texts.${lang}.instructions[${i}] is longer than ${L.card} characters`;
+    }
+  }
+  return null;
+};
+
 // --- Passwords ---------------------------------------------------------------
 // Minimum mirrors the frontend (OnboardingPage / ResetPasswordModal). The upper
 // bound is bcrypt's: it silently ignores everything past 72 bytes.

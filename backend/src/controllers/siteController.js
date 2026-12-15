@@ -406,7 +406,7 @@ export const getSiteConfig = async (req, res) => {
       if (assembled) projectMap.get(row.project_id).protocols.push(assembled);
     }
 
-    const { config, skipped } = buildExtConfig({
+    const { config, skipped, fallbacks } = buildExtConfig({
       site: { name: site.name, config_json: parseJson(site.config_json, null), updated_at: site.updated_at },
       projects: [...projectMap.values()],
       tasksById,
@@ -420,6 +420,11 @@ export const getSiteConfig = async (req, res) => {
     });
     for (const s of skipped) {
       logToFile("WARN", "site-config: task skipped (unsupported by the desktop app)", { site: site.name, ...s });
+    }
+    for (const f of fallbacks) {
+      logToFile("WARN", f.from
+        ? "site-config: custom speech text missing, served from another language"
+        : "site-config: custom speech task has no title in any language, served the task name", { site: site.name, ...f });
     }
 
     // Implicit device registration; swallows its own errors.

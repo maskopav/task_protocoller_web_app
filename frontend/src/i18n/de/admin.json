@@ -33,7 +33,9 @@
     "instructions_pdf_url_invalid": "Das Handbuch muss eine http(s)-Adresse sein.",
     "protocol_save_failed": "Das Protokoll konnte nicht gespeichert werden. Bitte versuchen Sie es erneut.",
     "project_required": "Wählen Sie eine Studie für dieses Protokoll.",
-    "wrong_project": "Dieses Protokoll gehört zu einer anderen Studie."
+    "wrong_project": "Dieses Protokoll gehört zu einer anderen Studie.",
+    "custom_speech_texts_invalid": "Die Texte einer eigenen Sprechaufgabe sind ungültig oder zu lang. Prüfen Sie die Titel und Anweisungskarten.",
+    "invalid_question_rule": "Ein Fragebogen enthält eine ungültige Bedingungsregel. Prüfen Sie die Einstellungen „Diese Frage nur anzeigen, wenn…“."
   },
   "adminLogin": {
     "title": "Willkommen bei Recita Studio",
@@ -146,6 +148,35 @@
       "ruleSource": "Frage, von der die Regel abhängt",
       "ruleAnswers": "Antworten, bei denen diese Frage angezeigt wird",
       "ruleNoAnswers": "Keine Antwort ausgewählt: Die Regel wird ignoriert, bis Sie mindestens eine Antwort ankreuzen."
+    },
+    "customSpeech": {
+      "languages": "Textsprache",
+      "notProtocolLanguage": "Keine Sprache dieses Protokolls. Der Text bleibt bei der Aufgabe gespeichert, wird aber nur verwendet, wenn das Protokoll diese Sprache wieder erhält.",
+      "taskTitle": "Titel",
+      "taskTitlePlaceholder": "Wird über den Anweisungen angezeigt, z. B. Lesen Sie den Satz",
+      "cards": "Anweisungskarten",
+      "cardsHint": "Karte 1 wird für sich angezeigt; die übrigen Karten erscheinen zusammen in einem zweiten Kasten, jede als eigener Absatz. Bei weiteren Durchgängen wird Karte 1 durch „Bitte führen Sie dieselbe Aufgabe noch einmal durch.“ ersetzt und die übrigen werden ausgeblendet. Nur Fett- und Kursivschrift bleiben erhalten. „{length}“ in einer Karte wird durch die Zieldauer ersetzt.",
+      "card": "Karte {{n}}",
+      "cardPlaceholder": "Text der Karte…",
+      "addCard": "Karte hinzufügen",
+      "removeCard": "Karte entfernen",
+      "moveUp": "Nach oben",
+      "moveDown": "Nach unten",
+      "bold": "Fett (Strg+B)",
+      "italic": "Kursiv (Strg+I)",
+      "noText": "Schreiben Sie in mindestens einer Sprache einen Titel oder mindestens eine Karte.",
+      "settings": "Einstellungen",
+      "preview": "Vorschau ({{lang}})",
+      "previewEmpty": "Noch nichts anzuzeigen.",
+      "noTitle": "Kein Titel in dieser Sprache — die Desktop-App verwendet den Titel einer anderen Sprache (meist {{lang}}).",
+      "noTitleAnywhere": "Kein Titel in dieser Sprache — die Desktop-App zeigt den Aufgabennamen.",
+      "noCards": "Keine Anweisungen in dieser Sprache — die Desktop-App verwendet die Karten einer anderen Sprache (meist {{lang}}).",
+      "noCardsAnywhere": "Keine Anweisungen in dieser Sprache — die Desktop-App zeigt keine an.",
+      "fromLanguage": "meist aus {{lang}}",
+      "cardCounter": "{{count}} / {{max}} Zeichen (inkl. Formatierung)",
+      "cardLimit": "Höchstens {{max}} Karten.",
+      "tooLong": "Karte {{n}} ({{lang}}) ist zu lang: {{count}} von höchstens {{max}} Zeichen inkl. Formatierung.",
+      "tooManyLanguages": "Texte können in höchstens {{max}} Sprachen angegeben werden."
     },
     "tooltips": {
       "edit": "Diese Aufgabe bearbeiten",

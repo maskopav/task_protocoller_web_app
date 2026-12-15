@@ -573,6 +573,34 @@
       }
     }
   },
+  "customSpeech": {
+    "name": "Custom speech task",
+    "description": "A speech task whose title and instructions you write yourself, separately for each language of the protocol. The participant speaks while the examiner records; the instruction cards are shown in the desktop app as separate paragraphs. Runs in the desktop app.",
+    "params": {
+      "texts": {
+        "label": "Texts"
+      },
+      "duration": {
+        "label": "Target duration (s)"
+      },
+      "repeat": {
+        "label": "Number of runs"
+      },
+      "recordVideo": {
+        "label": "Also record video",
+        "help": "The camera films each take alongside the audio. If no camera is available, the task records audio only."
+      },
+      "canRepeat": {
+        "label": "Allow repeat"
+      },
+      "canSkip": {
+        "label": "Allow skip"
+      },
+      "showIndicator": {
+        "label": "Show level indicator"
+      }
+    }
+  },
   "d15colour": {
     "name": "D-15 Color Test",
     "description": "A color vision test where the participant arranges 15 colored caps in a sequence. Includes Saturated (Farnsworth) and Desaturated (Lanthony) versions.",

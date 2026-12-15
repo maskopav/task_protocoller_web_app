@@ -15,6 +15,8 @@ import { fileURLToPath } from "node:url";
 import { DEFAULT_RECORDINGS_FILE_NAME, isValidMicGain } from "./fieldValidation.js";
 import { isLegacyDescription } from "./legacyDescription.js";
 import { emittableRule } from "./questionRules.js";
+import { decodeHtmlEntities } from "./htmlEntities.js";
+import { normalizeTitle } from "./customSpeechText.js";
 import { semverKey, compareKeys } from "./semver.js";
 
 export const SCHEMA_VERSION = 1;
@@ -46,7 +48,11 @@ const VOCAL_SUBTYPE = {
   reading: () => "READING",
   monologue: () => "MONOLOGUE",
   pictureDescription: () => "PICTURE_DESCRIPTION",
+  customSpeech: () => "CUSTOM",
 };
+// Voice task whose title and instruction cards the author writes per language
+// (params.texts); its strings bypass the tasks.json templates (customSpeechTexts).
+const CUSTOM_SPEECH = "customSpeech";
 const SHOW_INDICATOR_DEFAULT = { phonation: true, syllableRepeating: true };
 
 // Example audio the frontend ships under public/audio/illustrations/. Emitted
@@ -123,9 +129,18 @@ const settingsOf = (configJson) => {
   return s;
 };
 
+// Entities -> characters in ONE pass (so "&amp;lt;" stays the text "&lt;"),
+// named and numeric (utils/htmlEntities.js); an entity nbsp becomes a plain space.
+// The desktop's RichTextParser treats every literal <bold>/</bold>/<italic>/
+// </italic> as markup and has no escape, so a "<" that comes from an entity and
+// would spell one of them gets a WORD JOINER (U+2060, zero-width) after it:
+// the author's text "&lt;bold&gt;" shows as "<bold>" and does not style.
+const LT = "\uE000"; // private-use stand-in for an entity-decoded "<"
+export const MARKUP_BREAKER = "\u2060";
 const decodeEntities = (s) =>
-  s.replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+  decodeHtmlEntities(s, { "\u00a0": " ", "<": LT })
+    .replace(new RegExp(`${LT}(?=\\/?(bold|italic)>)`, "g"), `<${MARKUP_BREAKER}`)
+    .replace(new RegExp(LT, "g"), "<");
 
 // Web HTML (Quill / tasks.json) -> ext paragraphs with inline <bold>/<italic>.
 export function htmlToParagraphs(html) {
@@ -201,6 +216,52 @@ function vocalParagraphs(subtype, category, params, lang, locales, texts) {
   return [...texts.paragraphs, readingPassage(category, params, lang, locales)];
 }
 
+// Custom speech (customSpeech -> VOCAL CUSTOM). params.texts is
+// { <lang>: { title (plain text), instructions: [cardHtml, ...] } } (sanitized
+// on save, utils/customSpeechText.js); each card is ONE
+// instruction key. A card is inline HTML (<strong>/<b>/<em>/<i>/<br>) converted
+// like every other instruction: <bold>/<italic>, a <br> -> "\n", entities
+// decoded, other tags stripped. A card is never split into several keys (a
+// <br><br> stays inside the key as "\n\n"); a card empty after conversion is dropped.
+//
+// Fallback (never blocks the config), title and cards resolved independently,
+// each from the first language of this chain that has one:
+//   the language itself -> the config's defaultLanguage -> every other texts
+//   language in sorted code order (sorted rather than insertion order: the JSON
+//   column does not guarantee key order).
+// No title anywhere -> the translated task name (tasks.json customSpeech.name).
+// No cards anywhere -> no cards. Cards fall back on their own (not only when a
+// language has no text at all) because the desktop draws an empty key anyway
+// (TaskContent.kt InstructionsField: key 1 is its own card, keys 2..n share a
+// second card, one Text each): a title-only language therefore shows the
+// fallback language's cards rather than blank ones.
+// "" when nothing but markup/whitespace is left ("<bold></bold>", "<italic>\n</italic>").
+const blankAsEmpty = (s) => (s.replace(/<\/?(bold|italic)>/g, "").trim() ? s : "");
+const cardString = (html) => blankAsEmpty(htmlToParagraphs(html).join("\n\n"));
+// A title is PLAIN text (the editor's title is a plain input): whitespace
+// collapsed and trimmed, nothing stripped or decoded. "Say <name>" reaches the
+// desktop verbatim; its RichTextParser only treats <bold>/<italic> as markup and
+// leaves any other "<...>" as literal text. Empty = whitespace-only.
+const titleString = normalizeTitle;
+
+function resolveCustomSpeechTexts(texts, lang, defaultLanguage, locales) {
+  const own = (code) => {
+    const t = texts?.[code];
+    if (!t || typeof t !== "object") return { title: "", cards: [] };
+    const cards = (Array.isArray(t.instructions) ? t.instructions : []).filter((c) => typeof c === "string").map(cardString).filter(Boolean);
+    return { title: typeof t.title === "string" ? titleString(t.title) : "", cards };
+  };
+  const chain = [...new Set([lang, defaultLanguage, ...Object.keys(texts ?? {}).sort()])];
+  const titleFrom = chain.find((c) => own(c).title);
+  const cardsFrom = chain.find((c) => own(c).cards.length);
+  return {
+    title: titleFrom ? own(titleFrom).title : (catText(locales, lang, CUSTOM_SPEECH, "name") || CUSTOM_SPEECH),
+    cards: cardsFrom ? own(cardsFrom).cards : [],
+    titleFrom: titleFrom ?? null,
+    cardsFrom: cardsFrom ?? null,
+  };
+}
+
 const QUESTION_TYPE = { open: "OPEN", single: "SINGLE_CHOICE", dropdown: "SINGLE_CHOICE", rating: "SINGLE_CHOICE", multiple: "MULTIPLE_CHOICE" };
 
 // The DB stores UTC_TIMESTAMP(); a bare "YYYY-MM-DD HH:MM:SS" string is UTC.
@@ -257,11 +318,15 @@ export function clientResolvesRelativeAssets(appVersion) {
  *                    the relative "audio/illustrations/<key>.wav" and needs no
  *                    assetBaseUrl. Otherwise the absolute `${assetBaseUrl}/...` form.
  * @param now         Date used when no row carries an updated_at
- * @returns { config, skipped: [{ protocol, order, category }] }
+ * @returns { config, skipped: [{ protocol, order, category }],
+ *            fallbacks: [{ protocol, order, category, language, field, from }] }
+ *            fallbacks: a custom speech title/instructions served from another
+ *            language (`from`), or null when no language has one (task name / no cards)
  */
 export function buildExtConfig({ site, projects, tasksById, locales, assetBaseUrl = "", relativeAssets = false, now = new Date() }) {
   const settings = settingsOf(site?.config_json);
   const skipped = [];
+  const fallbacks = [];
   const strings = {};
   const put = (lang, key, value) => { (strings[lang] ??= {})[key] = value ?? ""; };
 
@@ -343,6 +408,39 @@ export function buildExtConfig({ site, projects, tasksById, locales, assetBaseUr
           });
         }
         tasks.push({ type: "QUESTIONNAIRE", ...common, questions, length: num(params.duration, 300) });
+        continue;
+      }
+
+      if (category === CUSTOM_SPEECH) {
+        // saveProtocol copies params to every variant, so the primary's texts
+        // normally hold every language; a variant's own entry for its language wins.
+        const pool = { ...(params.texts && typeof params.texts === "object" ? params.texts : {}) };
+        for (const lang of languages) {
+          const own = paramsFor(lang, task.task_order).texts?.[lang];
+          if (own && typeof own === "object") pool[lang] = own;
+        }
+        const resolved = Object.fromEntries(languages.map((lang) => [lang, resolveCustomSpeechTexts(pool, lang, defaultLanguage, locales)]));
+        // Every key exists in every language: n = the most cards any language
+        // shows; shorter languages get "" for the rest. No cards anywhere -> no
+        // keys at all (an empty key would render as an empty card).
+        const n = Math.max(0, ...Object.values(resolved).map((r) => r.cards.length));
+        for (const lang of languages) {
+          const r = resolved[lang];
+          put(lang, common.titleKey, r.title);
+          for (let i = 0; i < n; i++) put(lang, `${P}_instr${i + 1}`, r.cards[i] ?? "");
+          // Logged by the caller; a task with no cards in any language is not a fallback.
+          if (r.titleFrom !== lang) fallbacks.push({ protocol: name, order: task.task_order, category, language: lang, field: "title", from: r.titleFrom });
+          if (r.cardsFrom && r.cardsFrom !== lang) fallbacks.push({ protocol: name, order: task.task_order, category, language: lang, field: "instructions", from: r.cardsFrom });
+        }
+        tasks.push({
+          type: "VOCAL",
+          subtype,
+          ...common,
+          instructionKeys: Array.from({ length: n }, (_, i) => `${P}_instr${i + 1}`),
+          length: num(params.duration, 0),
+          showIndicator: bool(params.showIndicator, false),
+          recordVideo: bool(params.recordVideo, false),
+        });
         continue;
       }
 
@@ -448,5 +546,5 @@ export function buildExtConfig({ site, projects, tasksById, locales, assetBaseUr
     protocols: outProtocols,
     strings,
   };
-  return { config, skipped };
+  return { config, skipped, fallbacks };
 }

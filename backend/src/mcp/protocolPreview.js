@@ -7,6 +7,7 @@ import { executeQuery } from "../db/queryHelper.js";
 import { getVisibleSiteIds } from "../utils/accessScope.js";
 import { prepareProtocolSave, assembleProtocol } from "../controllers/protocolController.js";
 import { prepareLibraryCopy } from "../controllers/libraryController.js";
+import { CUSTOM_SPEECH, resolveCustomSpeech, customSpeechTextChanges } from "./customSpeech.js";
 
 // Run a prepare* function as a controller: 200 with its context, or its own error.
 const asHandler = (prepare) => async (req, res) => {
@@ -63,8 +64,16 @@ export function diffProtocol(current, body) {
   const old = current.tasks ?? [];
   const neu = body.tasks ?? [];
   const changedPositions = [];
+  // customSpeech texts: which language's title or card changed at a position
+  // that keeps its task kind (only that kind stores params.texts).
+  const textChanges = [];
   for (let i = 0; i < Math.max(old.length, neu.length); i++) {
     if (!old[i] || !neu[i] || taskKey(old[i]) !== taskKey(neu[i])) changedPositions.push(i + 1);
+    const a = old[i]?.params?.texts;
+    const b = neu[i]?.params?.texts;
+    if (a && b && Number(old[i].task_id) === Number(neu[i].task_id)) {
+      for (const c of customSpeechTextChanges(a, b)) textChanges.push({ position: i + 1, ...c });
+    }
   }
   return {
     fields,
@@ -72,6 +81,7 @@ export function diffProtocol(current, body) {
       before: old.length,
       after: neu.length,
       changedPositions,
+      ...(textChanges.length ? { textChanges } : {}),
       taskIdsBefore: old.map((t) => Number(t.task_id)),
       taskIdsAfter: neu.map((t) => Number(t.task_id)),
     },
@@ -88,6 +98,30 @@ async function groupState(groupId, sourceLanguageId) {
   return { version: v?.v == null ? null : Number(v.v), currentId: rows[0]?.id ?? null, languages: rows.map((r) => r.code) };
 }
 
+/**
+ * The customSpeech tasks of a save, per protocol language, as the computer
+ * would show them: title and cards (**bold**, *italic*) and the language each
+ * comes from when it falls back. {} when the protocol has none.
+ */
+async function customSpeechView(body, kinds, groupLanguages) {
+  const tasks = body.tasks
+    .map((t, i) => ({ position: i + 1, t }))
+    .filter(({ t }) => kinds.get(Number(t.task_id)) === CUSTOM_SPEECH);
+  if (!tasks.length) return {};
+  const ids = (Array.isArray(body.language_id) ? body.language_id : [body.language_id]).filter((v) => v != null);
+  const rows = ids.length ? await executeQuery(`SELECT id, code FROM languages WHERE id IN (?)`, [ids]) : [];
+  const byId = new Map(rows.map((r) => [Number(r.id), r.code]));
+  const languages = [...new Set([...ids.map((v) => byId.get(Number(v))).filter(Boolean), ...groupLanguages])];
+  return {
+    customSpeech: {
+      tasks: tasks.map(({ position, t }) => ({ position, languages: resolveCustomSpeech(t.params?.texts, languages, "en") })),
+      note: "Per protocol language: what the computer shows. titleFrom/cardsFrom name the language a text comes from; " +
+        "another language means a fallback (assuming the clinic's default language is en). title null = the task's own name, " +
+        "cards [] = no instruction cards. {length} becomes the duration.",
+    },
+  };
+}
+
 /** @returns {Promise<{status, body}>} */
 export async function previewProtocolSave(admin, body, call) {
   const r = await call(asHandler(prepareProtocolSave), { admin, body });
@@ -96,12 +130,14 @@ export async function previewProtocolSave(admin, body, call) {
   // The save checks a task id's shape; an id that is no task kind only fails
   // inside its transaction (foreign key). The preview says so up front.
   const taskIds = [...new Set(body.tasks.map((t) => Number(t.task_id)))];
-  const known = new Set((await executeQuery(`SELECT id FROM tasks WHERE id IN (?)`, [taskIds])).map((t) => Number(t.id)));
+  const kinds = new Map((await executeQuery(`SELECT id, category FROM tasks WHERE id IN (?)`, [taskIds])).map((t) => [Number(t.id), t.category]));
+  const known = new Set(kinds.keys());
   const unknown = body.tasks.findIndex((t) => !known.has(Number(t.task_id)));
   if (unknown !== -1) return { status: 400, body: { error: "task_invalid", index: unknown } };
   const editing = !!body.protocol_group_id;
   const state = editing ? await groupState(body.protocol_group_id, sourceLanguageId) : null;
   const current = state?.currentId ? await assembleProtocol(state.currentId) : null;
+  const customSpeech = await customSpeechView(body, kinds, state?.languages ?? []);
   return {
     status: 200,
     body: {
@@ -113,6 +149,7 @@ export async function previewProtocolSave(admin, body, call) {
       // a new version is written for every active language of the group
       languagesUpdated: state?.languages ?? [],
       diff: current ? diffProtocol(current, body) : null,
+      ...customSpeech,
       affectedClinics: await affectedClinics(admin, projectId),
       next: "Show this preview to the user. If they agree, call save_protocol again with the same arguments plus confirm: true"
         + (editing ? ` and base_version: ${state?.version ?? "null"}.` : "."),

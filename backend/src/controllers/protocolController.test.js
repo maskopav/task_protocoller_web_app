@@ -248,6 +248,49 @@ describe('saveProtocol', () => {
     expect(executeTransaction).not.toHaveBeenCalled();
   });
 
+  it('400s malformed custom speech texts, before touching the db', async () => {
+    mockWorld({ editors: [7] });
+    const res = await save({ ...body, tasks: [{ task_id: 2 }, { task_id: 13, params: { texts: { en: { title: 'T', instructions: 'not a list' } } } }] }, master);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ error: 'custom_speech_texts_invalid', index: 1, detail: expect.stringMatching(/texts\.en\.instructions/) });
+    expect(executeTransaction).not.toHaveBeenCalled();
+  });
+
+  it('stores custom speech texts sanitized (cards: strong/em/br only; titles: plain, collapsed)', async () => {
+    mockWorld({});
+    let stored;
+    executeTransaction.mockImplementation(async (fn) => {
+      const conn = { query: vi.fn(async (sql, params) => {
+        if (sql.includes('INSERT INTO protocol_tasks')) stored = JSON.parse(params[3]);
+        if (sql.includes('next_group_id')) return [[{ next_group_id: 1 }]];
+        return /^\s*(INSERT|UPDATE)/i.test(sql) ? [{ insertId: 5 }] : [[]];
+      }) };
+      return fn(conn);
+    });
+    const texts = { en: { title: '  Say <name>\n now ', instructions: ['<img src=x onerror=alert(1)><b>Hi</b> &lt;3<script>bad()</script>', '<p>a</p><p style="x">b</p>', 'Caf&eacute; &#60;3'] } };
+    const res = await save({ ...body, tasks: [{ task_id: 13, params: { texts, duration: 30 } }] }, master);
+    expect(res.json).toHaveBeenCalledWith({ success: true, protocol_id: 5 });
+    expect(stored).toEqual({ texts: { en: { title: 'Say <name> now', instructions: ['<strong>Hi</strong> &lt;3', 'a<br>b', 'Café &lt;3'] } }, duration: 30 });
+  });
+
+  it('checks the size limits on the sanitized value (escaping can grow a card past the limit)', async () => {
+    mockWorld({});
+    const { CUSTOM_SPEECH_LIMITS } = await import('../utils/fieldValidation.js');
+    const card = '&'.repeat(CUSTOM_SPEECH_LIMITS.card); // fits as sent, 5x longer once "&" -> "&amp;"
+    const res = await save({ ...body, tasks: [{ task_id: 13, params: { texts: { en: { title: 'T', instructions: [card] } } } }] }, master);
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(res.json).toHaveBeenCalledWith({ error: 'custom_speech_texts_invalid', index: 0, detail: expect.stringMatching(/instructions\[0\] is longer/) });
+    expect(executeTransaction).not.toHaveBeenCalled();
+  });
+
+  it('accepts custom speech texts with only some languages filled', async () => {
+    mockWorld({ editors: [7] });
+    executeTransaction.mockResolvedValue(123);
+    const texts = { en: { title: 'Read', instructions: ['<strong>Say</strong> it'] }, cs: { title: '', instructions: [] } };
+    const res = await save({ ...body, tasks: [{ task_id: 13, params: { texts, duration: 30 } }] }, admin);
+    expect(res.json).toHaveBeenCalledWith({ success: true, protocol_id: 123 });
+  });
+
   it('403s a study received through a clinic (the heart of the rule)', async () => {
     mockWorld({ viaClinics: [7] });
     const res = await save(body, admin);

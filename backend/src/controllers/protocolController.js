@@ -5,8 +5,9 @@ import { toIso } from '../utils/dateIso.js';
 import { bumpConfigVersionForProject } from '../utils/configVersionBump.js';
 import { getVisibleProjectIds, getEditableProjectIds, canUseLibrary } from '../utils/accessScope.js';
 import { isLegacyDescription, cleanDescription } from '../utils/legacyDescription.js';
-import { validateFileNameTemplate, isValidHttpUrl, DEFAULT_RECORDINGS_FILE_NAME } from '../utils/fieldValidation.js';
+import { validateFileNameTemplate, isValidHttpUrl, DEFAULT_RECORDINGS_FILE_NAME, customSpeechTextsError } from '../utils/fieldValidation.js';
 import { findInvalidQuestionRule } from '../utils/questionRules.js';
+import { sanitizeCustomSpeechTexts } from '../utils/customSpeechText.js';
 
 // A protocol belongs to exactly one study (protocols.project_id). Library
 // entries are the exception: project_id is NULL, they never reach a desktop
@@ -117,6 +118,23 @@ export async function prepareProtocolSave(req, res) {
   if (badRuleTask !== -1) {
     const question = findInvalidQuestionRule(tasks[badRuleTask].params.questions);
     return res.status(400).json({ error: 'invalid_question_rule', index: badRuleTask, question });
+  }
+  // Custom speech task texts ({ <lang>: { title, instructions[] } }). Only that
+  // task kind stores `texts`, so the shape is checked wherever it appears.
+  for (const [index, t] of tasks.entries()) {
+    const detail = customSpeechTextsError(t?.params?.texts);
+    if (detail) return res.status(400).json({ error: 'custom_speech_texts_invalid', index, detail });
+  }
+  // Stored card HTML is rendered by the editor: reduce it to <strong>/<em>/<br>
+  // (and titles to plain, whitespace-collapsed text) in the body that gets written.
+  // Sizes are checked again on the sanitized value (escaping can grow it), so
+  // what is stored never exceeds CUSTOM_SPEECH_LIMITS.
+  for (const [index, t] of tasks.entries()) {
+    if (!t?.params?.texts) continue;
+    const texts = sanitizeCustomSpeechTexts(t.params.texts);
+    const detail = customSpeechTextsError(texts);
+    if (detail) return res.status(400).json({ error: 'custom_speech_texts_invalid', index, detail });
+    t.params = { ...t.params, texts };
   }
 
   // Desktop-app fields. Identifier names are accepted in both stored shapes

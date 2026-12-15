@@ -15,6 +15,12 @@ import ProtocolForm from "./ProtocolForm";
 import ProtocolSettings from "./ProtocolSettings";
 import TaskModal from "./TaskModal";
 import QuestionnaireModal from "./QuestionnaireModal";
+import CustomSpeechModal from "./CustomSpeechModal";
+import { ASSUMED_DEFAULT_LANGUAGE, CUSTOM_SPEECH } from "../../utils/customSpeech";
+
+// The desktop app falls back to the SITE's defaultLanguage, which the editor cannot know; it is
+// normally "en" (the MCP preview assumes the same), so the custom speech dialog assumes it too.
+const DESKTOP_FALLBACK_LANGUAGE = ASSUMED_DEFAULT_LANGUAGE;
 import { useMappings } from "../../context/MappingContext";
 import { useProtocolManager } from "../../hooks/useProtocolManager";
 import { Badge, Button, Icon, IconButton, PageHeader, StatusDot, useConfirm, useToast } from "../ui";
@@ -131,6 +137,7 @@ export function ProtocolEditor({
   const [editingData, setEditingData] = useState(null);
   const [showTaskModal, setShowTaskModal] = useState(false);
   const [showQuestionnaireModal, setShowQuestionnaireModal] = useState(false);
+  const [showCustomSpeechModal, setShowCustomSpeechModal] = useState(false);
   const [dragIndex, setDragIndex] = useState(null);
   // Participant-identifiers dialog: an empty custom-field input turns red only
   // after it was left ("<idx>:name" / "<idx>:label") or a Save attempt marked it.
@@ -220,7 +227,9 @@ export function ProtocolEditor({
       return;
     }
     setEditingData({ type: base.type, category, recording: base.recording, ...getDefaultParams(category) });
-    setShowTaskModal(true);
+    // The custom speech task is a voice task with its own dialog (texts per language)
+    if (category === CUSTOM_SPEECH) setShowCustomSpeechModal(true);
+    else setShowTaskModal(true);
   }
 
   function handleCreateQuestionnaire() {
@@ -235,12 +244,14 @@ export function ProtocolEditor({
     setEditingData(taskToEdit);
     // Keyed off type so standard questionnaires (rbdsq, hhies, ...) route here too
     if (taskToEdit.type === "questionnaire") setShowQuestionnaireModal(true);
+    else if (taskToEdit.category === CUSTOM_SPEECH) setShowCustomSpeechModal(true);
     else setShowTaskModal(true);
   }
 
   function closeModals() {
     setShowTaskModal(false);
     setShowQuestionnaireModal(false);
+    setShowCustomSpeechModal(false);
     setEditingIndex(null);
     setEditingData(null);
   }
@@ -479,6 +490,7 @@ export function ProtocolEditor({
 
         <ProtocolForm
           tasks={tasks}
+          language={language}
           readOnly={readOnly}
           validation={validation}
           dragIndex={dragIndex}
@@ -710,6 +722,20 @@ export function ProtocolEditor({
             onClose={closeModals}
             onSave={handleSaveQuestionnaire}
           />
+
+          {/* Mounted only while open: its state starts from the task being edited */}
+          {showCustomSpeechModal && (
+            <CustomSpeechModal
+              open
+              creating={editingIndex === null}
+              initialData={editingData}
+              languages={chips.map((c) => c.code)}
+              currentLanguage={language}
+              defaultLanguage={DESKTOP_FALLBACK_LANGUAGE}
+              onClose={closeModals}
+              onSave={handleSaveTask}
+            />
+          )}
         </>
       )}
     </div>

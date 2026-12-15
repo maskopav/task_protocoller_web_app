@@ -11,6 +11,7 @@ import { listLibrary, getLibraryEntry } from "../../controllers/libraryControlle
 import { listUploads, getUpload, getSummary, getComments, QCS, STATUSES, FLAG_KEYS, PAGE_SIZES } from "../../controllers/uploadController.js";
 import { listDevices } from "../../controllers/deviceController.js";
 import * as shape from "../shape.js";
+import { CUSTOM_SPEECH, CUSTOM_SPEECH_HELP, CUSTOM_SPEECH_DEFAULTS } from "../customSpeech.js";
 
 const id = z.number().int().positive().max(2147483647);
 const sessionId = z.string().regex(/^[0-9a-f]{32}$/).describe("Recording id: 32 lowercase hex characters");
@@ -132,7 +133,8 @@ export function readTools({ call }) {
     },
     {
       name: "list_task_catalog",
-      description: "All task kinds (task_id for protocols), task types and languages (language_id).",
+      description: "All task kinds (task_id for protocols), task types and languages (language_id). " +
+        "Kinds with author-written texts (customSpeech) carry `about` (params shape, markup, fallback, limits) and `defaults`.",
       input: {},
       run: async () => {
         const [tasks, languages] = await Promise.all([
@@ -142,7 +144,12 @@ export function readTools({ call }) {
         return {
           status: 200,
           body: {
-            tasks: tasks.map((t) => ({ id: Number(t.id), category: t.category, type: t.type })),
+            tasks: tasks.map((t) => ({
+              id: Number(t.id),
+              category: t.category,
+              type: t.type,
+              ...(t.category === CUSTOM_SPEECH ? { about: CUSTOM_SPEECH_HELP, defaults: { texts: {}, ...CUSTOM_SPEECH_DEFAULTS } } : {}),
+            })),
             languages: languages.map((l) => ({ id: Number(l.id), code: l.code, name: l.name, nativeName: l.native_name ?? null })),
           },
         };

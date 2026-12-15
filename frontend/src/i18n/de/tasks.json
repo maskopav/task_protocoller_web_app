@@ -579,6 +579,34 @@
       }
     }
   },
+  "customSpeech": {
+    "name": "Eigene Sprechaufgabe",
+    "description": "Eine Sprechaufgabe, deren Titel und Anweisungen Sie selbst verfassen, getrennt für jede Sprache des Protokolls. Die teilnehmende Person spricht, während die Untersuchungsleitung aufnimmt; die Anweisungskarten erscheinen in der Desktop-App als eigene Absätze. Läuft in der Desktop-App.",
+    "params": {
+      "texts": {
+        "label": "Texte"
+      },
+      "duration": {
+        "label": "Zieldauer (s)"
+      },
+      "repeat": {
+        "label": "Anzahl Durchgänge"
+      },
+      "recordVideo": {
+        "label": "Zusätzlich Video aufnehmen",
+        "help": "Die Kamera filmt jeden Durchgang zusätzlich zum Ton. Ist keine Kamera verfügbar, nimmt die Aufgabe nur Ton auf."
+      },
+      "canRepeat": {
+        "label": "Wiederholen erlauben"
+      },
+      "canSkip": {
+        "label": "Überspringen erlauben"
+      },
+      "showIndicator": {
+        "label": "Pegelanzeige anzeigen"
+      }
+    }
+  },
   "d15colour": {
     "name": "D-15-Farbtest",
     "description": "Ein Farbsehtest, bei dem der Teilnehmer 15 farbige Plättchen in eine Reihenfolge bringt. Enthält eine gesättigte (Farnsworth) und eine entsättigte (Lanthony) Version.",

@@ -135,6 +135,24 @@ export const taskBaseConfig: Record<string, TaskBase> = {
     },
   },
 
+  // Author-written speech task: `texts` holds, per protocol language, a title and
+  // the instruction cards ({ en: { title, instructions: [html, ...] }, ... }); the
+  // card HTML keeps only <strong>, <em> and <br>. Edited in CustomSpeechModal.
+  customSpeech: {
+    type: "voice",
+    recording: { mode: "basicStop" },
+    useVAD: false,
+    params: {
+      texts: { default: {} },
+      duration: { default: 30 },
+      repeat: { default: 1 },
+      recordVideo: { default: false },
+      canRepeat: { default: true },
+      canSkip: { default: false },
+      showIndicator: { default: false },
+    },
+  },
+
   d15colour: {
     type: "vision",
     recording: { mode: "basicStop" },

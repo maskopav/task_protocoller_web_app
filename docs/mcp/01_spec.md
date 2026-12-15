@@ -122,7 +122,7 @@ Tool names are snake_case. Every input schema is zod. IDs are the web API's own 
 | `get_protocol` | `{ protocol_id }` | `getProtocolById` | the full protocol design (tasks, params, texts, identifier field *names*, file-name template) |
 | `list_library` | — | `listLibrary` | library entries |
 | `get_library_entry` | `{ entry_id }` | `getLibraryEntry` | the entry |
-| `list_task_catalog` | — | direct SELECT, explicit columns | `tasks`, `task_types` and `languages` (ids, names, types). Needed to build protocols. |
+| `list_task_catalog` | — | direct SELECT, explicit columns | `tasks`, `task_types` and `languages` (ids, names, types). Needed to build protocols. The `customSpeech` entry also carries `about` (params shape, markup, fallback, limits, desktop rendering) and `defaults` (tasksBase). |
 | `list_recordings` | filters of `parseListQuery`: `q, site, project, protocol, dateField, from, to, status, qc, flag, hasVideo, attention, sort, dir, page, pageSize` | `listUploads` | rows per `listRow`, with only `patient_code` and `visit_number` |
 | `get_recording` | `{ session_id }` | `getUpload` | allowlisted (§5) |
 | `get_recording_summary` | `{ site_id?, project_id?, days? }` | `getSummary` | counts |
@@ -166,10 +166,12 @@ A **leakage test** (§8) seeds sentinel strings into every dropped field, then d
 - **Preview (no `confirm`)**, all read-only:
   1. Rights check: `canEditProject` (masters pass), the study exists and is active, and, for edits, the group belongs to the study. The 403/404 codes are the same as the UI's.
   2. The rest of `prepareProtocolSave`, plus a check that every `task_id` is a known task kind. The save would otherwise fail on that only inside its transaction.
-  3. For edits, a diff against `assembleProtocol(currentId)`: changed top-level fields, tasks added, removed or reordered, and params changed.
-  4. Affected clinics: `{ total, visible }`. `total` counts every clinic running the study. `visible` names only the clinics you can see, so the preview never names a clinic outside your access. A library entry has none.
+  3. For edits, a diff against `assembleProtocol(currentId)`: changed top-level fields, tasks added, removed or reordered, and params changed. For custom speech tasks, `diff.tasks.textChanges` lists `{ position, language, field }` (`title` or `instructions[i]`).
+  4. Custom speech tasks (`customSpeech.tasks[]`): per protocol language, the title and cards the computer would show (`**bold**`, `*italic*`, as text only) and `titleFrom`/`cardsFrom`, the language each comes from after the extConfig fallback (assuming clinic default language `en`).
+  5. Affected clinics: `{ total, visible }`. `total` counts every clinic running the study. `visible` names only the clinics you can see, so the preview never names a clinic outside your access. A library entry has none.
 
   It returns `{ preview: true, valid, errors?, diff, affectedClinics, baseVersion }`, and the tool text says that saving goes live to these clinics' computers.
+- Custom speech tasks get the tasksBase param defaults (duration 30, repeat 1, …) for missing keys before preview and save. Card HTML is sanitized (only `<strong>`, `<em>`, `<br>`) and `texts` validated by `prepareProtocolSave`, shared with the web app; an invalid `texts` answers `custom_speech_texts_invalid` with `index` and `detail`.
 - **Confirm (`confirm: true`)**: for edits, `base_version` is required (else 400 `base_version_required`). It must equal the group's current version, else 409 `stale_version` with `currentVersion`. Then `saveProtocol` runs through the adapter.
 - Both protocol tools carry `destructiveHint: true`, so clients that honour it ask the user before running them.
 - A tool error carries the web API's code and status, plus only these detail keys: `index`, `question`, `detail`, `max`, `currentVersion`.

@@ -12,6 +12,8 @@ import readline from 'readline';
 const TASKS_BASE_PATH = './frontend/src/config/tasksBase.ts';
 const I18N_PATH = './frontend/src/i18n';
 const LANGUAGES = ['en', 'cs', 'de'];
+// Voice tasks whose instruction cards live in the protocol params, not in tasks.json
+const AUTHOR_WRITTEN_INSTRUCTIONS = new Set(['customSpeech']);
 
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 const question = (query) => new Promise((resolve) => rl.question(query, resolve));
@@ -94,7 +96,8 @@ async function sync() {
             }
 
             // 0. Voice tasks carry the desktop app's two instruction cards
-            if (config.type === 'voice') {
+            // (not customSpeech: its title and cards are written by the protocol author)
+            if (config.type === 'voice' && !AUTHOR_WRITTEN_INSTRUCTIONS.has(category)) {
                 ['instructions1', 'instructions2'].forEach(k => {
                     if (!trans[category][k]) {
                         console.error(`  ❌ [${lang}] Missing "${k}"`);

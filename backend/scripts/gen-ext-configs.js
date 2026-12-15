@@ -20,7 +20,8 @@ const OUT_DIR = path.join(__dirname, "../../docs/ext_app_samples");
 const TASKS = {
   phonation: [1, "voice"], syllableRepeating: [2, "voice"], retelling: [3, "voice"], reading: [4, "voice"],
   monologue: [5, "voice"], questionnaire: [6, "questionnaire"], rbdsq: [7, "questionnaire"], hhies: [8, "questionnaire"],
-  d15colour: [9, "vision"], pictureDescription: [10, "voice"],
+  d15colour: [9, "vision"], pictureDescription: [10, "voice"], sdmt: [11, "cognitive"], feedback: [12, "questionnaire"],
+  customSpeech: [13, "voice"],
 };
 export const tasksById = Object.fromEntries(Object.entries(TASKS).map(([category, [id, type]]) => [id, { category, type }]));
 const LANG_ID = { en: 1, cs: 2, de: 3 };
@@ -37,6 +38,7 @@ const DEFAULTS = {
   reading: { topic: "northWind", repeat: 1, minDuration: 0, maxDuration: 150, recordVideo: false },
   monologue: { topic: "free", repeat: 1, duration: 90, minDuration: 30, maxDuration: 120, recordVideo: false },
   pictureDescription: { picture: "A", repeat: 1, duration: 90, recordVideo: false },
+  customSpeech: { texts: {}, duration: 30, repeat: 1, recordVideo: false, canRepeat: true, canSkip: false, showIndicator: false },
   d15colour: { randomize: true, repeat: 1, version: "desaturated", demoTrial: "no", showNumbers: "never", maxDuration: 180 },
 };
 const task = (category, over = {}) => [category, { ...DEFAULTS[category], ...over }];
@@ -116,6 +118,34 @@ export const CASES = {
     return args(
       site({ defaultLanguage: "cs", languages: ["cs", "en"], useCalibration: false }),
       [{ name: "Bilingual Study", protocols: [proto({ id: 40, gid: 40, name: "Bilingual protocol", lang: "en", tasks: tasks("en") }), proto({ id: 41, gid: 40, name: "Bilingual protocol", lang: "cs", tasks: tasks("cs") })] }],
+    );
+  },
+
+  // Custom speech tasks (VOCAL CUSTOM): author-written title and cards per
+  // language. Served in cs/en/de, written in en (3 cards) and cs (2 cards); de
+  // has no text and falls back to the default language (cs), cs/de pad the
+  // missing third key with "". The second task has an en title only, so its
+  // cs/de titles fall back too; the third has no text at all (task name, no keys).
+  custom_speech: () => {
+    const texts = {
+      en: { title: "Read the sentence", instructions: [
+        "<strong>Read</strong> the sentence on the card <em>aloud</em>.",
+        "Speak at your usual pace.<br>Take a breath first.",
+        "<p><b>Press START</b> when you are ready &amp; <span class=\"x\">STOP</span> when done.</p>",
+      ] },
+      cs: { title: "Přečtěte větu", instructions: [
+        "<strong>Přečtěte</strong> větu na kartě <em>nahlas</em>.",
+        "<b>Stiskněte START</b>, až budete připraveni.",
+      ] },
+    };
+    const tasks = [
+      task("customSpeech", { texts, duration: 20, repeat: 2 }),
+      task("customSpeech", { texts: { en: { title: "Count to ten", instructions: ["Count from one to ten.", ""] } }, showIndicator: true, canSkip: true, recordVideo: true }),
+      task("customSpeech"),
+    ];
+    return args(
+      site({ defaultLanguage: "cs", languages: ["cs", "en", "de"] }),
+      [{ name: "Custom Speech Study", protocols: ["en", "cs", "de"].map((lang, i) => proto({ id: 110 + i, gid: 110, name: "Custom speech", lang, tasks })) }],
     );
   },
 

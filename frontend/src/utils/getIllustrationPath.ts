@@ -16,7 +16,8 @@ export function getIllustrationPath(category: string, params: Record<string, any
 
   const mainParam = keys[0] as keyof typeof params; // first param
   const value = params[mainParam];
-  if (!value) return undefined;
+  // Only a scalar first param names an example file (customSpeech's first param is an object).
+  if (!value || typeof value === "object") return undefined;
 
   // Construct a base filename, e.g. "phonation_a"
   const baseName = `${category}_${String(value)}`;

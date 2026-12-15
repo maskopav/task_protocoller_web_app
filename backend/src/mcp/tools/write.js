@@ -7,7 +7,9 @@ import { z } from "zod";
 import { addComment, putQc, QCS } from "../../controllers/uploadController.js";
 import { saveProtocol } from "../../controllers/protocolController.js";
 import { copyFromLibrary } from "../../controllers/libraryController.js";
+import { executeQuery } from "../../db/queryHelper.js";
 import { previewProtocolSave, checkBaseVersion, previewLibraryCopy } from "../protocolPreview.js";
+import { CUSTOM_SPEECH, normalizeCustomSpeechParams } from "../customSpeech.js";
 import * as shape from "../shape.js";
 
 const id = z.number().int().positive().max(2147483647);
@@ -17,9 +19,20 @@ const html = z.string().max(200000);
 const task = z.object({
   task_id: id.describe("Task kind from list_task_catalog"),
   task_order: z.number().int().positive().max(10000).optional(),
-  params: z.record(z.string(), z.unknown()).optional().describe("Task parameters, as in get_protocol"),
+  params: z.record(z.string(), z.unknown()).optional()
+    .describe("Task parameters, as in get_protocol. customSpeech: see its `about` in list_task_catalog (texts per language)."),
   contents: z.array(z.object({ type: z.string().max(50), html })).max(50).optional(),
 });
+
+// customSpeech tasks get the tasksBase defaults the web editor saves (a missing
+// duration would reach the computer as 0). Card HTML is sanitized by the shared
+// save path (prepareProtocolSave), not here. Preview and save see the same tasks.
+async function normalizeTasks(tasks) {
+  const rows = await executeQuery(`SELECT id FROM tasks WHERE category = ?`, [CUSTOM_SPEECH]);
+  const ids = new Set(rows.map((r) => Number(r.id)));
+  if (!ids.size) return tasks;
+  return tasks.map((t) => (ids.has(Number(t.task_id)) ? { ...t, params: normalizeCustomSpeechParams(t.params) } : t));
+}
 
 export function writeTools({ call }) {
   return [
@@ -49,7 +62,8 @@ export function writeTools({ call }) {
         "Create a protocol in a study you edit, or save a new version of one (pass protocol_group_id). " +
         "Saving goes live: every computer at the clinics running the study receives it on its next config refresh. " +
         "Without confirm: true this only previews (validation, diff, affected clinics) and writes nothing. " +
-        "Always show the preview to the user before confirming. Read get_protocol first and send the complete protocol, not just the changes.",
+        "Always show the preview to the user before confirming. Read get_protocol first and send the complete protocol, not just the changes. " +
+        "customSpeech tasks (texts written per language) are described in list_task_catalog; card HTML keeps only <strong>, <em> and <br> (other markup is stripped); titles are plain text.",
       input: {
         study_id: id.optional().describe("The study. Omit only to save a new version of a library entry you authored."),
         protocol_group_id: id.optional().describe("Existing protocol group: saves a new version. Omit to create a new protocol."),
@@ -77,7 +91,7 @@ export function writeTools({ call }) {
           name: a.name,
           language_id: a.language_ids,
           description: a.description,
-          tasks: a.tasks,
+          tasks: await normalizeTasks(a.tasks),
           randomization: a.randomization,
           required_identifiers: a.required_identifiers,
           info_text: a.info_text,
