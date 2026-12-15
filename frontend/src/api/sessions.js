@@ -1,5 +1,6 @@
 // src/api/sessions.js
 import { fetchWithTimeout } from "./fetchWithTimeout";
+import { participantTokenHeader } from "./participantToken";
 
 const API_BASE = import.meta.env.VITE_API_BASE;
 
@@ -54,7 +55,7 @@ export async function trackProgress(sessionId, eventData, markCompleted = false)
   // Fire and forget (don't await strict response to keep UI snappy)
   fetchWithTimeout(`${API_BASE}/sessions/progress`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...participantTokenHeader() },
     body: JSON.stringify(payload),
   }).catch(err => console.warn("Failed to log progress:", err));
 }
@@ -73,7 +74,7 @@ export async function trackProgress(sessionId, eventData, markCompleted = false)
 export async function markSessionCompleted(sessionId) {
   const res = await fetchWithTimeout(`${API_BASE}/sessions/progress`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...participantTokenHeader() },
     body: JSON.stringify({ sessionId, markCompleted: true }),
   });
   const data = await res.json().catch(() => ({}));
@@ -99,7 +100,7 @@ export async function updateSessionIdentifiers(sessionId, identifiers, token) {
     method: "PUT",
     headers: { 
       "Content-Type": "application/json",
-      "Authorization": `Bearer ${token}` 
+      ...participantTokenHeader(token),
     },
     body: JSON.stringify({ identifiers }),
   });

@@ -1,6 +1,7 @@
 // src/api/recordings.js
 import { optimizeCoordinateTimeline } from "../utils/coordinateOptimizer";
 import { fetchWithTimeout } from "../utils/fetchWithTimeout";
+import { participantTokenHeader } from "./participantToken";
 
 const API_BASE = import.meta.env.VITE_API_BASE;
 
@@ -70,6 +71,7 @@ export async function uploadRecording(blob, metadata) {
 
   const res = await fetchWithTimeout(`${API_BASE}/recordings/upload`, {
     method: "POST",
+    headers: participantTokenHeader(metadata.token || undefined),
     body: formData,
   }, computeUploadTimeoutMs(totalSize));
 
@@ -103,6 +105,7 @@ export async function uploadMicCheck(blob, metadata) {
 
   const res = await fetchWithTimeout(`${API_BASE}/recordings/mic-check`, {
     method: "POST",
+    headers: participantTokenHeader(metadata.token || undefined),
     body: formData,
   }, computeUploadTimeoutMs(blob.size));
 

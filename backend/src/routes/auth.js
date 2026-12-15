@@ -24,7 +24,10 @@ router.post("/admin/reset-password", authLimiter, adminResetPassword);
 // above, this one requires the admin's own login token: the account it
 // changes is taken from that verified token (req.admin.id), never from the
 // request body -- otherwise anyone could set any admin's password.
-router.post("/setup-profile", authLimiter, requireAuth, setupAdminProfile);
+// requireAuth runs first: a signed token can't be guessed, so there's nothing
+// to brute-force, and anonymous requests are turned away without using up the
+// /auth rate-limit budget that the public routes above share.
+router.post("/setup-profile", requireAuth, authLimiter, setupAdminProfile);
 
 
 export default router;

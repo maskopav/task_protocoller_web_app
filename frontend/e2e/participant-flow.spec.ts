@@ -82,6 +82,18 @@ test('participant completes a full protocol run: consent, mic check, voice task,
   page.on('dialog', (dialog) => dialog.accept());
   page.on('pageerror', (err) => console.log('PAGEERROR:', err.message));
 
+  // Every participant-side write must carry the link's token (backend
+  // middleware/participantSessionAuth.js). Progress events are
+  // fire-and-forget, so a refused one would otherwise pass unnoticed here.
+  const WRITE_PATHS = /\/(sessions\/progress|sessions\/\d+\/identifiers|task-results\/save|recordings\/(upload|mic-check))$/;
+  const writes: string[] = [];
+  page.on('response', (res) => {
+    const path = new URL(res.url()).pathname;
+    if (res.request().method() !== 'OPTIONS' && WRITE_PATHS.test(path)) {
+      writes.push(`${res.status()} ${res.request().method()} ${path}`);
+    }
+  });
+
   // The app uses HashRouter (frontend/src/main.jsx), so the route lives in
   // the URL fragment, not the path.
   await page.goto(`/#/participant/${PARTICIPANT_TOKEN}`);
@@ -131,4 +143,10 @@ test('participant completes a full protocol run: consent, mic check, voice task,
   await expect(page.getByText('You have completed the test')).toBeVisible({ timeout: 15_000 });
   await expect.poll(() => page.evaluate(() => localStorage.getItem('neuroSHARE_tokenId')), { timeout: 30_000 })
     .toBeNull();
+
+  // 8. The server accepted every write the page made, and each kind was seen.
+  expect(writes.filter((w) => !w.startsWith('200 ')), 'refused participant writes').toEqual([]);
+  for (const kind of ['/sessions/progress', '/task-results/save', '/recordings/upload', '/recordings/mic-check']) {
+    expect(writes.some((w) => w.endsWith(kind)), `no ${kind} request seen`).toBe(true);
+  }
 });

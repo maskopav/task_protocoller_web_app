@@ -2,6 +2,7 @@
 import express from "express";
 import multer from "multer";
 import { uploadRecording, uploadMicCheck } from "../controllers/recordingController.js";
+import { requireParticipantSession, sessionIdFromBody } from "../middleware/participantSessionAuth.js";
 
 const router = express.Router();
 
@@ -26,6 +27,8 @@ function handleUploadErrors(err, req, res, next) {
   next(err);
 }
 
+// requireParticipantSession runs after multer, because sessionId (and, from
+// older frontend builds, the token) arrive as multipart body fields.
 router.post(
   '/upload',
   upload.fields([
@@ -33,8 +36,15 @@ router.post(
     { name: 'coordinates', maxCount: 1 }
   ]),
   handleUploadErrors,
+  requireParticipantSession(sessionIdFromBody),
   uploadRecording
 );
-router.post("/mic-check", upload.single("audio"), handleUploadErrors, uploadMicCheck);
+router.post(
+  "/mic-check",
+  upload.single("audio"),
+  handleUploadErrors,
+  requireParticipantSession(sessionIdFromBody),
+  uploadMicCheck
+);
 
 export default router;

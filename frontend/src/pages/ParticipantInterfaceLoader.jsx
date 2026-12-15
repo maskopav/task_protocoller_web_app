@@ -7,6 +7,7 @@ import { useMappings } from "../context/MappingContext";
 import { fetchParticipantProtocol } from "../api/participantProtocols";
 import { randomizeTasks } from '../utils/randomizer';
 import { initSession } from "../api/sessions";
+import { setParticipantToken } from "../api/participantToken";
 import { saveTaskResult } from "../api/taskResults"
 import { logger, setLogContext } from "../utils/frontendLogger";
 import ParticipantLanguageSelector from "../components/LanguageSwitcher/ParticipantLanguageSelector";
@@ -113,6 +114,9 @@ export default function ParticipantInterfaceLoader() {
       let isResumed         = false;
       let smellEvents = [];
       localStorage.setItem("neuroSHARE_tokenId", token);
+      // Every later write for this session (progress, task results,
+      // recordings, ...) must carry this token -- see api/participantToken.js.
+      setParticipantToken(token);
 
       try {
         const sessionData = await initSession({ token, taskOrder });
