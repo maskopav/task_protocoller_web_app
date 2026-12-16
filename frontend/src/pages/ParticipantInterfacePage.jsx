@@ -1406,7 +1406,7 @@ export default function ParticipantInterfacePage() {
                     });
                   }}
                 >
-                  ← {t("languageSelector.change", "Back")}
+                  ← {t("buttons.back", { ns: "common" })}
                 </button>
               )}
             </div>
