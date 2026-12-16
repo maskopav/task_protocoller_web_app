@@ -55,10 +55,15 @@ export const uploadRecording = async (req, res) => {
     await connection.beginTransaction();
 
     // 2. Generate Filename
+    // Request values go into the filename only in a safe form: anything else
+    // (e.g. "/../") would place the files outside UPLOAD_DIR. The app always
+    // sends whole numbers for taskOrder and repeatIndex; sessionId is already
+    // digits-only (requireParticipantSession).
     const safeCat = (taskCategory || "task").replace(/[^a-z0-9]/gi, "");
-    const safeRep = repeatIndex || "1";
+    const safeOrder = /^\d+$/.test(taskOrder) ? taskOrder : "";
+    const safeRep = /^\d+$/.test(repeatIndex) ? repeatIndex : "1";
     const timestamp = dateInYyyyMmDdHhMmSs();
-    const baseFilename = `S${sessionId}_O${taskOrder}_C${safeCat}_R${safeRep}_D${timestamp}`;
+    const baseFilename = `S${sessionId}_O${safeOrder}_C${safeCat}_R${safeRep}_D${timestamp}`;
     
     // Save Audio using your existing helper
     const finalFilename = await processAndSaveAudio(audioFile.buffer, baseFilename);
