@@ -5,6 +5,7 @@ import { toIso } from '../utils/dateIso.js';
 import { bumpConfigVersionForProject } from '../utils/configVersionBump.js';
 import { getVisibleProjectIds, getEditableProjectIds, canUseLibrary } from '../utils/accessScope.js';
 import { isLegacyDescription, cleanDescription } from '../utils/legacyDescription.js';
+import { customFieldsError, isFileNameField } from '../utils/customFields.js';
 import { validateFileNameTemplate, isValidHttpUrl, DEFAULT_RECORDINGS_FILE_NAME, customSpeechTextsError } from '../utils/fieldValidation.js';
 import { findInvalidQuestionRule } from '../utils/questionRules.js';
 import { sanitizeCustomSpeechTexts } from '../utils/customSpeechText.js';
@@ -139,7 +140,11 @@ export async function prepareProtocolSave(req, res) {
 
   // Desktop-app fields. Identifier names are accepted in both stored shapes
   // (objects, or legacy string ids) -- the mapping layer normalizes them.
+  const fieldsError = customFieldsError(required_identifiers);
+  if (fieldsError) return res.status(400).json({ error: 'custom_fields_invalid', detail: fieldsError });
+  // Only fields whose value survives in a file name can be used in the template.
   const identifierNames = (Array.isArray(required_identifiers) ? required_identifiers : [])
+    .filter(isFileNameField)
     .map((f) => (typeof f === 'string' ? f : f?.name))
     .filter(Boolean);
   const templateError = validateFileNameTemplate(

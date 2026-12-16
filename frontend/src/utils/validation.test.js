@@ -109,6 +109,43 @@ describe('validate.protocol', () => {
     expect(validate.protocol({ ...base, required_identifiers: [custom, custom] }).errors.identifiers).toBe('invalidIdentifiers');
   });
 
+  describe('typed custom fields', () => {
+    const field = (over) => ({ name: 'x', catalogue: false, label: 'X', help: '', placeholder: '', regex: '', required: false, ...over });
+    const error = (over) => validate.protocol({ ...base, required_identifiers: [field(over)] }).errors.identifiers;
+    const left = { value: 'left', label: 'Left' };
+    const right = { value: 'right', label: 'Right' };
+
+    it('accepts every type and ignores settings left over from another type', () => {
+      expect(error({ type: 'single', options: [left, right] })).toBeUndefined();
+      expect(error({ type: 'multiple', options: [left, right] })).toBeUndefined();
+      expect(error({ type: 'number', min: 0, max: 10 })).toBeUndefined();
+      expect(error({ type: 'number', min: null, max: '' })).toBeUndefined();
+      expect(error({ type: 'date', options: [left], min: 5, max: 1 })).toBeUndefined();
+      expect(error({ options: [left], min: 5, max: 1 })).toBeUndefined();
+    });
+
+    it('names the problem', () => {
+      expect(error({ type: 'slider' })).toBe('fieldTypeUnknown');
+      expect(error({ type: 'single' })).toBe('fieldOptionCount');
+      expect(error({ type: 'single', options: [left] })).toBe('fieldOptionCount');
+      expect(error({ type: 'multiple', options: [left, { value: 'right', label: ' ' }] })).toBe('fieldOptionLabel');
+      expect(error({ type: 'single', options: [left, { value: 'a;b', label: 'B' }] })).toBe('fieldOptionCode');
+      expect(error({ type: 'single', options: [left, { value: '', label: 'B' }] })).toBe('fieldOptionCode');
+      expect(error({ type: 'single', options: [left, { ...right, value: 'left' }] })).toBe('fieldOptionDuplicate');
+      expect(error({ type: 'number', min: 1.5 })).toBe('fieldLimitNumber');
+      expect(error({ type: 'number', min: 1.5, decimals: true })).toBeUndefined();
+      expect(error({ type: 'number', min: 5, max: 1 })).toBe('fieldLimitOrder');
+    });
+
+    it('keeps multiple choice and decimal numbers out of file names', () => {
+      const tpl = (over) => validate.protocol({ ...base, recordings_file_name: '${field.x}_${taskIndex}', required_identifiers: [field(over)] }).errors.recordings_file_name;
+      expect(tpl({ type: 'single', options: [left, right] })).toBeUndefined();
+      expect(tpl({ type: 'number' })).toBeUndefined();
+      expect(tpl({ type: 'number', decimals: true })).toBe('unusableField');
+      expect(tpl({ type: 'multiple', options: [left, right] })).toBe('unusableField');
+    });
+  });
+
   it('accepts only http(s) manual URLs', () => {
     expect(validate.protocol({ ...base, instructions_pdf_url: 'ftp://x/manual.pdf' }).errors.instructions_pdf_url).toBe('invalidUrl');
     expect(validate.protocol({ ...base, instructions_pdf_url: 'https://x.org/manual.pdf' }).isValid).toBe(true);

@@ -30,6 +30,7 @@
     "invalid_site_ids": "The clinic list is not valid.",
     "unknown_site": "One of the clinics does not exist.",
     "file_name_template_invalid": "The recording file name template is not valid.",
+    "custom_fields_invalid": "A custom participant field has invalid options or limits.",
     "instructions_pdf_url_invalid": "The protocol manual must be an http(s) URL.",
     "protocol_save_failed": "The protocol could not be saved. Please try again.",
     "project_required": "Choose a study for this protocol.",
@@ -78,7 +79,37 @@
       "newField": "New custom field",
       "preview": "Preview: desktop app",
       "previewDesc": "What the examiner fills in before the first task.",
-      "previewEmpty": "No fields selected."
+      "previewEmpty": "No fields selected.",
+      "type": "Field type",
+      "types": {
+        "text": "Text",
+        "single": "Single choice",
+        "multiple": "Multiple choice",
+        "number": "Number",
+        "date": "Date"
+      },
+      "display": "Show as",
+      "displays": {
+        "radio": "Radio buttons",
+        "dropdown": "Dropdown"
+      },
+      "optionLabel": "Option label",
+      "optionCode": "Saved code",
+      "optionLabelAria": "Option {{n}}: label",
+      "optionCodeAria": "Option {{n}}: saved code",
+      "optionUp": "Move option up",
+      "optionDown": "Move option down",
+      "optionRemove": "Remove option",
+      "addOption": "Add option",
+      "codeHint": "The examiner sees the label. The code is what gets saved, so you can reword a label later.",
+      "codeChanged": "Recordings already made with this option keep the old code “{{code}}”.",
+      "min": "Minimum",
+      "max": "Maximum",
+      "unit": "Unit",
+      "decimals": "Allow decimals",
+      "nameHintNoFile": "a-z, 0-9, _ · cannot be used in file names",
+      "removeField": "Remove this field",
+      "checkField": "Check the settings of the field “{{field}}”."
     },
     "availableTasks": "Available Tasks:",
     "currentProtocol": "Current Protocol:",
@@ -227,7 +258,16 @@
       "taskIndexRequired": "The file name template must contain ${taskIndex}.",
       "unknownField": "The file name template references an identifier that is not defined on this protocol.",
       "invalidUrl": "The manual must be an http(s) URL.",
-      "invalidIdentifiers": "Identifier names must be unique, lower-case (a-z, 0-9, _), and custom fields need a label."
+      "invalidIdentifiers": "Identifier names must be unique, lower-case (a-z, 0-9, _), and custom fields need a label.",
+      "unusableField": "The file name template uses a multiple choice or decimal number field. These cannot be part of a file name.",
+      "fieldTypeUnknown": "A custom field has an unknown type.",
+      "fieldOptionCount": "A choice field needs between 2 and 100 options.",
+      "fieldOptionLabel": "Every option needs a label (up to 200 characters).",
+      "fieldOptionCode": "Every option needs a code of letters without accents, digits, _ or - (up to 50 characters).",
+      "fieldOptionDuplicate": "Option codes must be different within a field.",
+      "fieldLimitNumber": "Minimum and maximum must be numbers, and whole numbers unless decimals are allowed.",
+      "fieldLimitOrder": "The minimum is greater than the maximum.",
+      "fieldUnitLength": "A unit can have up to 20 characters."
     }
   }
 }

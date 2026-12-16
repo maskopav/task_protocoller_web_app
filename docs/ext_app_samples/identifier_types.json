@@ -1,0 +1,226 @@
+{
+  "schemaVersion": 1,
+  "configVersion": "2026-09-10.093000",
+  "siteName": "Sample Site",
+  "defaultLanguage": "en",
+  "languages": [
+    "cs",
+    "en"
+  ],
+  "defaultMicName": "",
+  "enableEditor": false,
+  "indicatorType": "CIRCLE",
+  "useCalibration": true,
+  "protocols": [
+    {
+      "name": "Field types",
+      "version": 1,
+      "project": "Field Type Study",
+      "protocolInstructionsPdfUrl": "https://example.org/manuals/protocol_manual_2026.pdf",
+      "recordingsFileName": "${field.patient_code}_${field.handedness}_${taskIndex}_${task.subtype}_Rep${repetition}",
+      "patientFields": [
+        {
+          "name": "patient_code",
+          "labelKey": "p120_f_patient_code_label",
+          "helpKey": "p120_f_patient_code_help",
+          "placeholder": "HC001",
+          "regex": "[A-Za-z0-9_-]+",
+          "required": true
+        },
+        {
+          "name": "visit_number",
+          "labelKey": "p120_f_visit_number_label",
+          "helpKey": "p120_f_visit_number_help",
+          "placeholder": "V0",
+          "regex": "V\\d+",
+          "required": true
+        },
+        {
+          "name": "handedness",
+          "labelKey": "p120_f_handedness_label",
+          "helpKey": "p120_f_handedness_help",
+          "placeholder": "left / right / both",
+          "regex": "left|right|both",
+          "required": true,
+          "type": "SINGLE_CHOICE",
+          "display": "RADIO",
+          "options": [
+            {
+              "value": "left",
+              "labelKey": "p120_f_handedness_o1"
+            },
+            {
+              "value": "right",
+              "labelKey": "p120_f_handedness_o2"
+            },
+            {
+              "value": "both",
+              "labelKey": "p120_f_handedness_o3"
+            }
+          ]
+        },
+        {
+          "name": "diagnosis",
+          "labelKey": "p120_f_diagnosis_label",
+          "helpKey": "p120_f_diagnosis_help",
+          "placeholder": "PD / MSA / HC",
+          "regex": "PD|MSA|HC",
+          "required": false,
+          "type": "SINGLE_CHOICE",
+          "display": "DROPDOWN",
+          "options": [
+            {
+              "value": "PD",
+              "labelKey": "p120_f_diagnosis_o1"
+            },
+            {
+              "value": "MSA",
+              "labelKey": "p120_f_diagnosis_o2"
+            },
+            {
+              "value": "HC",
+              "labelKey": "p120_f_diagnosis_o3"
+            }
+          ]
+        },
+        {
+          "name": "symptoms",
+          "labelKey": "p120_f_symptoms_label",
+          "helpKey": "p120_f_symptoms_help",
+          "placeholder": "tremor;rigidity;bradykinesia",
+          "regex": "(tremor|rigidity|bradykinesia)(;(tremor|rigidity|bradykinesia))*",
+          "required": false,
+          "type": "MULTIPLE_CHOICE",
+          "options": [
+            {
+              "value": "tremor",
+              "labelKey": "p120_f_symptoms_o1"
+            },
+            {
+              "value": "rigidity",
+              "labelKey": "p120_f_symptoms_o2"
+            },
+            {
+              "value": "bradykinesia",
+              "labelKey": "p120_f_symptoms_o3"
+            }
+          ]
+        },
+        {
+          "name": "weight",
+          "labelKey": "p120_f_weight_label",
+          "helpKey": "p120_f_weight_help",
+          "placeholder": "30 – 250 kg",
+          "regex": "\\d+(\\.\\d+)?",
+          "required": false,
+          "type": "NUMBER",
+          "min": 30,
+          "max": 250,
+          "decimals": true,
+          "unit": "kg"
+        },
+        {
+          "name": "updrs",
+          "labelKey": "p120_f_updrs_label",
+          "helpKey": "p120_f_updrs_help",
+          "placeholder": "0 – 132",
+          "regex": "\\d+",
+          "required": false,
+          "type": "NUMBER",
+          "min": 0,
+          "max": 132,
+          "decimals": false
+        },
+        {
+          "name": "diagnosis_date",
+          "labelKey": "p120_f_diagnosis_date_label",
+          "helpKey": "p120_f_diagnosis_date_help",
+          "placeholder": "yyyy-MM-dd",
+          "regex": "\\d{4}-\\d{2}-\\d{2}",
+          "required": false,
+          "type": "DATE"
+        }
+      ],
+      "tasks": [
+        {
+          "type": "VOCAL",
+          "subtype": "PHONATION",
+          "titleKey": "p120_t1_title",
+          "canRepeat": true,
+          "canSkip": false,
+          "nrepetition": 1,
+          "instructionKeys": [
+            "p120_t1_instr1",
+            "p120_t1_instr2"
+          ],
+          "length": 10,
+          "showIndicator": true,
+          "recordVideo": false,
+          "audioExamplePath": "https://example.org/test/dist/audio/illustrations/phonation_a.wav"
+        }
+      ]
+    }
+  ],
+  "strings": {
+    "cs": {
+      "p120_t1_title": "Prodloužená fonace - /aaa/",
+      "p120_t1_instr1": "<bold>Zhluboka se nadechněte a pokuste se na jeden nádech provést co nejdelší a nejstabilnější fonaci hlásky /aaa/. Měl/a byste vydržet alespoň 10 sekund.\nNyní Vám přehraji ukázku.</bold>\n\n<italic>Stiskněte PŘEHRÁT UKÁZKU pro přehrání ukázky.</italic>",
+      "p120_t1_instr2": "<bold>Začněte teď.</bold>\n\n<italic>Stiskněte tlačítko START pro zahájení nahrávání. Počkejte, dokud účastník nedokončí úlohu a poté stiskněte tlačítko STOP pro ukončení nahrávání.\nÚčastníka nezastavujte, nechte ho fonovat co nejdéle.\nV případě, že čas je kratší než 10 sekund, snažte se motivovat k prodloužení. Často pomůže změna výšky hlasu, nebo snížení hlasitosti fonace.</italic>",
+      "p120_f_patient_code_label": "Kód účastníka",
+      "p120_f_patient_code_help": "Studijní kód účastníka, např. HC001.",
+      "p120_f_visit_number_label": "Visit number",
+      "p120_f_visit_number_help": "",
+      "p120_f_handedness_label": "Handedness",
+      "p120_f_handedness_help": "",
+      "p120_f_handedness_o1": "Left-handed",
+      "p120_f_handedness_o2": "Right-handed",
+      "p120_f_handedness_o3": "Ambidextrous",
+      "p120_f_diagnosis_label": "Diagnosis",
+      "p120_f_diagnosis_help": "Main diagnosis",
+      "p120_f_diagnosis_o1": "Parkinson's disease",
+      "p120_f_diagnosis_o2": "Multiple system atrophy",
+      "p120_f_diagnosis_o3": "Healthy control",
+      "p120_f_symptoms_label": "Symptoms",
+      "p120_f_symptoms_help": "Tick all that apply",
+      "p120_f_symptoms_o1": "Tremor",
+      "p120_f_symptoms_o2": "Rigidity",
+      "p120_f_symptoms_o3": "Bradykinesia",
+      "p120_f_weight_label": "Weight",
+      "p120_f_weight_help": "",
+      "p120_f_updrs_label": "MDS-UPDRS III",
+      "p120_f_updrs_help": "",
+      "p120_f_diagnosis_date_label": "Date of diagnosis",
+      "p120_f_diagnosis_date_help": ""
+    },
+    "en": {
+      "p120_t1_title": "Prolonged phonation - /aaa/",
+      "p120_t1_instr1": "<bold>Take a deep breath and sustain the vowel /aaa/ in one breath as long and as steadily as possible. The phonation should last at least 10 seconds.\nI will now play you an example.</bold>\n\n<italic>Press PLAY EXAMPLE to play the example.</italic>",
+      "p120_t1_instr2": "<bold>Start now.</bold>\n\n<italic>Press the START button to begin recording. Wait until the participant is out of breath and then press STOP.\nDo not stop the participant; let them phonate as long as possible.\nIf the phonation is shorter than 10 seconds, encourage the participant to prolong it. Changing the pitch or lowering the loudness of the phonation often helps.</italic>",
+      "p120_f_patient_code_label": "Participant code",
+      "p120_f_patient_code_help": "Study code of the participant, e.g. HC001.",
+      "p120_f_visit_number_label": "Visit number",
+      "p120_f_visit_number_help": "",
+      "p120_f_handedness_label": "Handedness",
+      "p120_f_handedness_help": "",
+      "p120_f_handedness_o1": "Left-handed",
+      "p120_f_handedness_o2": "Right-handed",
+      "p120_f_handedness_o3": "Ambidextrous",
+      "p120_f_diagnosis_label": "Diagnosis",
+      "p120_f_diagnosis_help": "Main diagnosis",
+      "p120_f_diagnosis_o1": "Parkinson's disease",
+      "p120_f_diagnosis_o2": "Multiple system atrophy",
+      "p120_f_diagnosis_o3": "Healthy control",
+      "p120_f_symptoms_label": "Symptoms",
+      "p120_f_symptoms_help": "Tick all that apply",
+      "p120_f_symptoms_o1": "Tremor",
+      "p120_f_symptoms_o2": "Rigidity",
+      "p120_f_symptoms_o3": "Bradykinesia",
+      "p120_f_weight_label": "Weight",
+      "p120_f_weight_help": "",
+      "p120_f_updrs_label": "MDS-UPDRS III",
+      "p120_f_updrs_help": "",
+      "p120_f_diagnosis_date_label": "Date of diagnosis",
+      "p120_f_diagnosis_date_help": ""
+    }
+  }
+}

@@ -344,6 +344,7 @@ shown after the protocol is picked.
 - `placeholder` — hint text inside an empty text field.
 - `regex` — validation pattern for free-text fields; empty means no pattern check.
 - `required` — the form cannot continue while the field is blank.
+- `type` — optional; absent means free text. See §5.1.
 
 **Identifier catalogue.** Some names have app-side behaviour; the server sends no options:
 
@@ -353,10 +354,49 @@ shown after the protocol is picked.
 | `sex` | dropdown: `male`, `female` | the option string |
 | `education` | dropdown: `less than upper secondary`, `upper secondary and vocational`, `tertiary education` | the option string |
 | `patient_code` | free text; also names the session folder (`yyyy-MM-dd_<code>_<sessionId>`) and ZIP (`<code>_<sessionId>.zip`) | as entered |
-| anything else (incl. `surname`, `year_of_birth`) | free text validated by `regex` | as entered |
+| anything else (incl. `surname`, `year_of_birth`) | free text validated by `regex`, or the control of its `type` (§5.1) | as entered, or per §5.1 |
 
 Option labels are the built-in keys `patientField.<name>.<option, spaces as _>` (for example
 `patientField.education.tertiary_education`), which a config's `strings` may override.
+
+### 5.1 Typed fields
+
+Added 2026-12-16. A field outside the catalogue can carry a `type` and that type's settings:
+
+```json
+{
+  "name": "handedness",
+  "labelKey": "p120_f_handedness_label",
+  "helpKey": "p120_f_handedness_help",
+  "placeholder": "left / right",
+  "regex": "left|right",
+  "required": true,
+  "type": "SINGLE_CHOICE",
+  "display": "RADIO",
+  "options": [
+    { "value": "left", "labelKey": "p120_f_handedness_o1" },
+    { "value": "right", "labelKey": "p120_f_handedness_o2" }
+  ]
+}
+```
+
+| `type` | Settings | Stored value |
+|---|---|---|
+| `SINGLE_CHOICE` | `options`; `display`: `RADIO` or `DROPDOWN` | the chosen option's `value` |
+| `MULTIPLE_CHOICE` | `options` | the ticked `value`s joined by `;`, in `options` order |
+| `NUMBER` | `decimals` (boolean, always sent); `min`, `max` (inclusive) and `unit`, each only when set | a plain number with `.` as the decimal separator |
+| `DATE` | none | `yyyy-MM-dd` |
+
+- `options` — 2 to 100 objects. `value` is unique within the field and matches
+  `[A-Za-z0-9_-]{1,50}`; it is what gets stored. `labelKey` is the localization key of the text shown.
+- `regex` / `placeholder` — with a `type`, these are only a fallback for app versions that do not
+  support it and show a text field. An app that supports the type ignores both. The fallback cannot
+  express `min` / `max`.
+- **File names** — a template never references a `MULTIPLE_CHOICE` field or a `NUMBER` field with
+  `decimals: true`: the sanitizing of `${field.<name>}` would join or alter such values.
+- **Unknown `type`** — log a warning and treat the field as free text; do not reject the config.
+- **Example:** `docs/ext_app_samples/identifier_types.json` (web repo).
+- **Implementation brief:** `docs/custom_field_types/02_desktop_brief.md` (web repo).
 
 ## 6. Strings / localization
 

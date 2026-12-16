@@ -9,7 +9,7 @@ const all = generateAll(locales);
 const referencedKeys = (config) => {
   const keys = new Set();
   for (const protocol of config.protocols) {
-    for (const f of protocol.patientFields) { keys.add(f.labelKey); keys.add(f.helpKey); }
+    for (const f of protocol.patientFields) { keys.add(f.labelKey); keys.add(f.helpKey); (f.options || []).forEach((o) => keys.add(o.labelKey)); }
     for (const t of protocol.tasks) {
       keys.add(t.titleKey);
       (t.instructionKeys || []).forEach((k) => keys.add(k));
@@ -252,6 +252,45 @@ describe('buildExtConfig — case specifics', () => {
     expect(config.strings.en.p70_f_sex_label).toBe('Sex');
     expect(protocol.recordingsFileName).toContain('${field.surname}');
     for (const f of protocol.patientFields) expect(f).not.toHaveProperty('useInFilename');
+  });
+
+  it('identifier_types: typed custom fields, with a text fallback for older desktop builds', () => {
+    const { config } = all.identifier_types;
+    const fields = Object.fromEntries(config.protocols[0].patientFields.map((f) => [f.name, f]));
+    expect(fields.visit_number).toEqual({
+      name: 'visit_number', labelKey: 'p120_f_visit_number_label', helpKey: 'p120_f_visit_number_help', placeholder: 'V0', regex: 'V\\d+', required: true,
+    }); // text: no type key
+    expect(fields.handedness).toMatchObject({
+      type: 'SINGLE_CHOICE', display: 'RADIO', required: true, regex: 'left|right|both',
+      options: [{ value: 'left', labelKey: 'p120_f_handedness_o1' }, { value: 'right', labelKey: 'p120_f_handedness_o2' }, { value: 'both', labelKey: 'p120_f_handedness_o3' }],
+    });
+    for (const lang of ['en', 'cs']) expect(config.strings[lang].p120_f_handedness_o1).toBe('Left-handed');
+    expect(fields.diagnosis.display).toBe('DROPDOWN');
+    expect(fields.symptoms).toMatchObject({ type: 'MULTIPLE_CHOICE' });
+    expect(fields.symptoms).not.toHaveProperty('display');
+    expect(fields.weight).toMatchObject({ type: 'NUMBER', min: 30, max: 250, decimals: true, unit: 'kg', placeholder: '30 – 250 kg' });
+    expect(fields.updrs).toMatchObject({ type: 'NUMBER', min: 0, max: 132, decimals: false });
+    expect(fields.updrs).not.toHaveProperty('unit');
+    expect(fields.diagnosis_date).toMatchObject({ type: 'DATE' });
+
+    const matches = (name, v) => new RegExp(`^(?:${fields[name].regex})$`).test(v);
+    expect(matches('symptoms', 'tremor;rigidity')).toBe(true);
+    expect(matches('symptoms', 'tremor;other')).toBe(false);
+    expect(matches('weight', '72.5')).toBe(true);
+    expect(matches('updrs', '72.5')).toBe(false);
+    expect(matches('updrs', '-1')).toBe(false);
+    expect(matches('diagnosis_date', '2020-01-31')).toBe(true);
+  });
+
+  it('a malformed stored type is served as text and never breaks the config', () => {
+    const args = CASES.identifier_types(locales);
+    for (const type of [['single'], ['date'], 'slider', {}, 5]) {
+      const broken = structuredClone(args);
+      broken.projects[0].protocols.forEach((p) => { p.protocol.required_identifiers = [{ name: 'x', catalogue: false, label: 'X', type }]; });
+      const { config } = buildExtConfig({ ...broken, locales });
+      expect(config.protocols[0].patientFields[0]).toMatchObject({ name: 'x', regex: '' });
+      expect(config.protocols[0].patientFields[0]).not.toHaveProperty('type');
+    }
   });
 
   it('empty_settings: falls back to defaults and still serves audio for allowlisted examples', () => {

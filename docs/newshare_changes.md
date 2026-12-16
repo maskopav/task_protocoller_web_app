@@ -635,3 +635,22 @@ languages are allowed. New sample `docs/ext_app_samples/custom_speech.json`.
   `protocolPreview.js`.
 - **Samples**: regenerating `docs/ext_app_samples/` also absorbed earlier drift unrelated to this
   feature (READING's third passage key, `tasks.json` typo fixes such as "should last at least").
+
+## Custom participant field types (2026-12-16)
+
+A custom participant field can be a single choice (radio buttons or dropdown), multiple choice,
+number or date instead of free text with a regex. Spec: `docs/custom_field_types/01_spec.md`; brief
+for the desktop app: `docs/custom_field_types/02_desktop_brief.md`.
+
+- **Storage**: custom entries of `protocols.required_identifiers` gain an optional `type` (`single`,
+  `multiple`, `number`, `date`; absent = text) with `options: [{ value, label }]`, `display`, `min`,
+  `max`, `decimals`, `unit`. No migration: existing entries are text fields.
+- **Config**: `extConfig.js` emits `type` and its settings on the PatientField (JSON spec §5.1), with a
+  derived `regex` / `placeholder` for app versions that show a text field instead. Protocols without
+  typed fields emit the same config as before. New sample `docs/ext_app_samples/identifier_types.json`.
+- **Validation**: `prepareProtocolSave` answers 400 `custom_fields_invalid` (`{ detail }`;
+  `backend/src/utils/customFields.js`), which also covers MCP `save_protocol`. A file name template that
+  uses a multiple choice or decimal number field gets 400 `file_name_template_invalid`.
+- **Deploy**: backend and frontend together. An older backend accepts the new fields but sends them to
+  the desktop app as unchecked text fields.
+- **Until the desktop app supports the types**, examiners see a text box and have to type the codes.

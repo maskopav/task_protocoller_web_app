@@ -30,6 +30,7 @@
     "invalid_site_ids": "Seznam klinik není platný.",
     "unknown_site": "Jedna z klinik neexistuje.",
     "file_name_template_invalid": "Šablona názvu souboru záznamu není platná.",
+    "custom_fields_invalid": "Vlastní pole účastníka má neplatné možnosti nebo limity.",
     "instructions_pdf_url_invalid": "Příručka k protokolu musí být adresa http(s).",
     "protocol_save_failed": "Protokol se nepodařilo uložit. Zkuste to prosím znovu.",
     "project_required": "Vyberte pro tento protokol studii.",
@@ -78,7 +79,37 @@
       "newField": "Nové vlastní pole",
       "preview": "Náhled: desktopová aplikace",
       "previewDesc": "Co vyšetřující vyplní před první úlohou.",
-      "previewEmpty": "Nejsou vybrána žádná pole."
+      "previewEmpty": "Nejsou vybrána žádná pole.",
+      "type": "Typ pole",
+      "types": {
+        "text": "Text",
+        "single": "Výběr jedné možnosti",
+        "multiple": "Výběr více možností",
+        "number": "Číslo",
+        "date": "Datum"
+      },
+      "display": "Zobrazit jako",
+      "displays": {
+        "radio": "Přepínače",
+        "dropdown": "Rozbalovací seznam"
+      },
+      "optionLabel": "Popisek možnosti",
+      "optionCode": "Ukládaný kód",
+      "optionLabelAria": "Možnost {{n}}: popisek",
+      "optionCodeAria": "Možnost {{n}}: ukládaný kód",
+      "optionUp": "Posunout možnost nahoru",
+      "optionDown": "Posunout možnost dolů",
+      "optionRemove": "Odebrat možnost",
+      "addOption": "Přidat možnost",
+      "codeHint": "Vyšetřující vidí popisek. Ukládá se kód, takže popisek můžete později přeformulovat.",
+      "codeChanged": "Nahrávky již pořízené s touto možností si ponechají původní kód „{{code}}“.",
+      "min": "Minimum",
+      "max": "Maximum",
+      "unit": "Jednotka",
+      "decimals": "Povolit desetinná čísla",
+      "nameHintNoFile": "a-z, 0-9, _ · nelze použít v názvech souborů",
+      "removeField": "Odebrat toto pole",
+      "checkField": "Zkontrolujte nastavení pole „{{field}}“."
     },
     "availableTasks": "Dostupné úlohy:",
     "currentProtocol": "Aktuální protokol:",
@@ -231,7 +262,16 @@
       "taskIndexRequired": "Šablona názvu souboru musí obsahovat ${taskIndex}.",
       "unknownField": "Šablona názvu souboru odkazuje na identifikátor, který není v tomto protokolu definován.",
       "invalidUrl": "Příručka musí být adresa http(s).",
-      "invalidIdentifiers": "Názvy identifikátorů musí být jedinečné, malými písmeny (a-z, 0-9, _) a vlastní pole potřebují popisek."
+      "invalidIdentifiers": "Názvy identifikátorů musí být jedinečné, malými písmeny (a-z, 0-9, _) a vlastní pole potřebují popisek.",
+      "unusableField": "Šablona názvu souboru používá pole s výběrem více možností nebo s desetinným číslem. Ta v názvu souboru být nemohou.",
+      "fieldTypeUnknown": "Vlastní pole má neznámý typ.",
+      "fieldOptionCount": "Pole s výběrem musí mít 2 až 100 možností.",
+      "fieldOptionLabel": "Každá možnost potřebuje popisek (nejvýše 200 znaků).",
+      "fieldOptionCode": "Každá možnost potřebuje kód z písmen bez diakritiky, číslic, _ nebo - (nejvýše 50 znaků).",
+      "fieldOptionDuplicate": "Kódy možností se v rámci pole nesmí opakovat.",
+      "fieldLimitNumber": "Minimum a maximum musí být čísla, a to celá, pokud nejsou povolena desetinná.",
+      "fieldLimitOrder": "Minimum je větší než maximum.",
+      "fieldUnitLength": "Jednotka může mít nejvýše 20 znaků."
     }
   }
 }

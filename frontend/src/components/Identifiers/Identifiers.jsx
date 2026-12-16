@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import TaskLayout from '../TaskLayout/TaskLayout';
-import { normalizeIdentifiers } from './IdentifierFields';
+import { normalizeIdentifiers, isValidFieldValue, storedFieldValue, valueOf } from './IdentifierFields';
 import IdentifierFormFields from './IdentifierFormFields';
 import { updateSessionIdentifiers } from '../../api/sessions';
 import { SafeButton } from '../Shared/SafeButton';
@@ -9,7 +9,7 @@ import './Identifiers.css';
 
 // In-browser preview of the participant identifiers ("patientFields") the
 // desktop app shows before a protocol. The inputs come from
-// IdentifierFormFields; this component adds required/regex checks and saving.
+// IdentifierFormFields; this component adds required/format checks and saving.
 export default function Identifiers({ requiredIdentifiers = [], onNext, sessionId, token }) {
   const { t } = useTranslation(['common']);
   const [formData, setFormData]       = useState({});
@@ -29,12 +29,12 @@ export default function Identifiers({ requiredIdentifiers = [], onNext, sessionI
 
     for (const f of fields) {
       if (f.name === 'current_date') continue;
-      const value = (formData[f.name] ?? '').trim();
+      const value = valueOf(formData, f.name).trim();
       if (f.required && !value) {
         setError(t('identifiers.fillAllFields'));
         return;
       }
-      if (value && f.regex && !new RegExp(`^(?:${f.regex})$`).test(value)) {
+      if (value && !isValidFieldValue(f, value)) {
         setError(t('identifiers.fillAllFields'));
         return;
       }
@@ -48,7 +48,10 @@ export default function Identifiers({ requiredIdentifiers = [], onNext, sessionI
 
     setIsSubmitting(true);
     try {
-      await updateSessionIdentifiers(sessionId, { ...formData, current_date: today }, token);
+      const entered = Object.fromEntries(fields
+        .filter((f) => Object.hasOwn(formData, f.name))
+        .map((f) => [f.name, storedFieldValue(f, formData[f.name])]));
+      await updateSessionIdentifiers(sessionId, { ...entered, current_date: today }, token);
       onNext();
     } catch (err) {
       console.error('Error saving identifiers:', err);

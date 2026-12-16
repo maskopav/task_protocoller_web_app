@@ -1,6 +1,6 @@
 // src/hooks/useProtocolManager.js
 import { saveProtocol } from "../api/protocols";
-import { normalizeIdentifiers, DEFAULT_RECORDINGS_FILE_NAME } from "../components/Identifiers/IdentifierFields";
+import { cleanCustomField, normalizeIdentifiers, DEFAULT_RECORDINGS_FILE_NAME } from "../components/Identifiers/IdentifierFields";
 import { useMappings } from "../context/MappingContext";
 
 export function useProtocolManager() {
@@ -35,7 +35,7 @@ export function useProtocolManager() {
       editingMode,
       info_text: selectedProtocol.info_text,
       instructions_text: selectedProtocol.instructions_text,
-      required_identifiers: normalizeIdentifiers(selectedProtocol.required_identifiers),
+      required_identifiers: normalizeIdentifiers(selectedProtocol.required_identifiers).map((f) => cleanCustomField(f)),
       recordings_file_name: (selectedProtocol.recordings_file_name || "").trim() || DEFAULT_RECORDINGS_FILE_NAME,
       instructions_pdf_url: (selectedProtocol.instructions_pdf_url || "").trim() || null,
     };

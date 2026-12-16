@@ -53,7 +53,7 @@ export const DEFAULT_RECORDINGS_FILE_NAME =
   "${siteName}_${taskIndex}_${task.subtype}_Rep${repetition}";
 
 // null when valid, else the reason. `fieldNames` are the identifier names
-// defined on the protocol; every ${field.x} must reference one of them.
+// of the protocol usable in a file name; every ${field.x} must reference one of them.
 export const validateFileNameTemplate = (tpl, fieldNames = []) => {
   const s = String(tpl ?? "");
   if (!s.includes("${taskIndex}")) return "recordings_file_name must contain ${taskIndex}";
@@ -61,7 +61,7 @@ export const validateFileNameTemplate = (tpl, fieldNames = []) => {
     .map((m) => m[1])
     .filter((n) => !fieldNames.includes(n));
   return unknown.length
-    ? `recordings_file_name references undefined identifier(s): ${unknown.join(", ")}`
+    ? `recordings_file_name references identifier(s) that are undefined or cannot be used in a file name: ${unknown.join(", ")}`
     : null;
 };
 

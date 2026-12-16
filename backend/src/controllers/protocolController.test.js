@@ -248,6 +248,27 @@ describe('saveProtocol', () => {
     expect(executeTransaction).not.toHaveBeenCalled();
   });
 
+  it('400s invalid typed custom fields and file names that use an unusable one', async () => {
+    mockWorld({ editors: [7] });
+    const weight = { name: 'weight', catalogue: false, label: 'Weight', type: 'number', decimals: true };
+    const bad = await save({ ...body, required_identifiers: [{ ...weight, min: 5, max: 1 }] }, master);
+    expect(bad.status).toHaveBeenCalledWith(400);
+    expect(bad.json).toHaveBeenCalledWith({ error: 'custom_fields_invalid', detail: 'weight: min is greater than max' });
+    // An array type once passed the check and then broke the whole clinic config; a string skipped it.
+    const options = [{ value: 'm', label: 'Male' }, { value: 'f', label: 'Female' }];
+    for (const required_identifiers of [
+      [{ ...weight, type: ['single'] }],
+      [{ name: 'sex', catalogue: false, label: 'Sex', type: 'single', options }],
+      JSON.stringify([{ ...weight, type: 'single', options: [] }]),
+    ]) {
+      const res = await save({ ...body, required_identifiers }, master);
+      expect(res.json).toHaveBeenCalledWith({ error: 'custom_fields_invalid', detail: expect.any(String) });
+    }
+    const name = await save({ ...body, required_identifiers: [weight], recordings_file_name: '${field.weight}_${taskIndex}' }, master);
+    expect(name.json).toHaveBeenCalledWith({ error: 'file_name_template_invalid', detail: expect.stringMatching(/weight/) });
+    expect(executeTransaction).not.toHaveBeenCalled();
+  });
+
   it('400s malformed custom speech texts, before touching the db', async () => {
     mockWorld({ editors: [7] });
     const res = await save({ ...body, tasks: [{ task_id: 2 }, { task_id: 13, params: { texts: { en: { title: 'T', instructions: 'not a list' } } } }] }, master);

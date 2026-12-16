@@ -13,7 +13,8 @@
   text-align: left;
 }
 
-.identifiers-form-group label {
+.identifiers-form-group label,
+.identifiers-group-label {
   display: block;
   font-weight: 500;
   margin: clamp(2px, 1.5dvh, 12px) 0;
@@ -56,4 +57,34 @@
   margin-top: 0.3rem;
   font-size: 0.8rem;
   color: #888;
+}
+
+/* Typed custom fields: radio / checkbox groups and a number with its unit */
+.identifiers-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.identifiers-form-group .identifiers-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.identifiers-form-group .identifiers-choice input {
+  flex: none;
+  width: auto;
+  height: auto;
+  margin: 0.2em 0 0;
+  padding: 0;
+}
+
+.identifiers-number {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }

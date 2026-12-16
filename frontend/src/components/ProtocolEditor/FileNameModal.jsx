@@ -9,6 +9,7 @@ import { Icon } from "../ui";
 import {
   FILE_NAME_TOKENS,
   fieldToken,
+  isFileNameField,
   normalizeIdentifiers,
   parseFileNameTokens,
   renderFileNameExample,
@@ -29,7 +30,7 @@ export default function FileNameModal({ open, template, identifiers, onClose, on
       f.catalogue ? t(`identifiers.catalogue.${f.name}.label`, { ns: "common" }) : f.label || f.name;
     const available = [
       ...FILE_NAME_TOKENS.map((v) => ({ token: v.token, desc: t(`protocolEditor.fileName.vars.${v.key}`) })),
-      ...fields.map((f) => ({ token: fieldToken(f.name), desc: labelOf(f) })),
+      ...fields.filter(isFileNameField).map((f) => ({ token: fieldToken(f.name), desc: labelOf(f) })),
     ];
     // Used tokens first, in the order the stored template uses them.
     const used = parseFileNameTokens(template).filter((tok) => available.some((a) => a.token === tok));

@@ -475,16 +475,21 @@ button:disabled, .btn-disabled {
   color: var(--text-2);
 }
 
-.identifier-input input[type="text"] {
+.identifier-input input[type="text"],
+.identifier-input input[type="number"],
+.identifier-input select {
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
 }
 
-/* .name-input-error also sizes other editor inputs; here it only colours. */
+/* .name-input-error also sizes other editor inputs; here it only colours.
+   The red comes from here too: Pages.css is loaded only with the participant page. */
 .identifier-custom-card .name-input-error {
   flex: initial;
   max-width: none;
+  border: 1px solid var(--bad) !important;
+  background-color: var(--bad-soft);
 }
 
 .identifier-input small,
@@ -503,6 +508,46 @@ button:disabled, .btn-disabled {
   margin: 1.6rem 0 0;
   white-space: nowrap;
 }
+
+.identifiers-editor .error-text { color: var(--bad); font-size: 0.85rem; font-weight: 400; }
+.identifier-wide { grid-column: 1 / -1; }
+.identifier-custom-grid .identifier-required-row { margin: 0; }
+
+.identifier-display {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  font-size: 0.85rem;
+}
+.identifier-display > span { font-weight: 500; color: var(--text-2); }
+.identifier-display .checkbox-option { margin: 0; }
+
+.identifier-number-settings {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: 0.75rem 1rem;
+  align-items: start;
+}
+
+/* Preset options of a choice field: label, code, move/remove buttons. */
+.identifier-options-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+.identifier-option-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) 104px;
+  gap: 0.5rem;
+  align-items: center;
+}
+.identifier-option-row input { width: 100%; min-width: 0; box-sizing: border-box; }
+.identifier-option-head { font-weight: 500; color: var(--text-2); }
+.identifier-option-actions { display: flex; justify-content: flex-end; }
+.identifier-option-up svg { transform: rotate(-90deg); }
+.identifier-option-down svg { transform: rotate(90deg); }
+.identifier-option-warning { display: block; margin-top: 2px; color: var(--warn-text); font-size: 0.75rem; }
 
 .identifier-preview {
   position: sticky;
@@ -532,6 +577,8 @@ button:disabled, .btn-disabled {
 /* Inputs/selects have a fixed 34px height (tokens.css): vertical padding clips their text. */
 .identifier-preview-screen .identifiers-form-group input,
 .identifier-preview-screen .identifiers-form-group select { padding-top: 0; padding-bottom: 0; }
+/* tokens.css gives date inputs no height. */
+.identifier-preview-screen .identifiers-form-group input[type="date"] { height: 34px; }
 /* The preview's selects are disabled; keep them looking like the participant form's. */
 .identifier-preview-screen .identifiers-form-group select:disabled { color: inherit; background-color: #fafafa; }
 .identifier-preview-untitled { color: #999; font-style: italic; font-weight: 400; }

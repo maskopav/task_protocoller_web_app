@@ -153,4 +153,4 @@ The contract is reopened for one **additive, optional** key, `showIf`, on a Ques
 
 ### Sample configs for testing
 
-`docs/ext_app_samples/*.json` — ten legitimate outputs of the web platform (single protocol, multi-project, merged language variants, custom speech tasks, skipped vision task, all questionnaire types, full identifier catalogue + custom fields + legacy ids, empty settings, language-restricted site, pre-change legacy protocol). Regenerate with `node backend/scripts/gen-ext-configs.js` (no database needed); `backend/src/utils/extConfig.test.js` asserts the spec invariants over the same fixtures.
+`docs/ext_app_samples/*.json` — eleven legitimate outputs of the web platform (single protocol, multi-project, merged language variants, custom speech tasks, skipped vision task, all questionnaire types, full identifier catalogue + custom fields + legacy ids, typed custom fields, empty settings, language-restricted site, pre-change legacy protocol). Regenerate with `node backend/scripts/gen-ext-configs.js` (no database needed); `backend/src/utils/extConfig.test.js` asserts the spec invariants over the same fixtures.

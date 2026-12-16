@@ -73,7 +73,7 @@ export function writeTools({ call }) {
         tasks: z.array(task).min(1).max(200),
         randomization: z.record(z.string(), z.unknown()).optional(),
         required_identifiers: z.array(z.union([z.string().max(100), z.object({ name: z.string().max(100) }).passthrough()])).max(50).optional()
-          .describe("Identifier field names the computer asks for (names only, never values)"),
+          .describe("Identifier fields the computer asks for (definitions only, never values). Custom field: { name, catalogue: false, label, help, required } plus, for text, placeholder and regex; or type 'single' (options: [{ value: code, label }], display: 'radio' | 'dropdown'), 'multiple' (options), 'number' (min, max, decimals, unit) or 'date'"),
         info_text: html.optional(),
         instructions_text: html.optional(),
         use_audio_guide: z.boolean().optional(),

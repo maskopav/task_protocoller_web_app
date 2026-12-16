@@ -17,6 +17,7 @@ import { isLegacyDescription } from "./legacyDescription.js";
 import { emittableRule } from "./questionRules.js";
 import { decodeHtmlEntities } from "./htmlEntities.js";
 import { normalizeTitle } from "./customSpeechText.js";
+import { typedPatientField } from "./customFields.js";
 import { semverKey, compareKeys } from "./semver.js";
 
 export const SCHEMA_VERSION = 1;
@@ -487,6 +488,12 @@ export function buildExtConfig({ site, projects, tasksById, locales, assetBaseUr
         put(lang, labelKey, cat?.label ?? f.label ?? f.name);
         put(lang, helpKey, cat?.help ?? f.help ?? "");
       }
+      // Numbered like questionnaire options; one label text for every language.
+      const typed = typedPatientField(f, (i, label) => {
+        const key = `p${gid}_f_${f.name}_o${i + 1}`;
+        for (const lang of languages) put(lang, key, label);
+        return key;
+      });
       return {
         name: f.name,
         labelKey,
@@ -494,6 +501,7 @@ export function buildExtConfig({ site, projects, tasksById, locales, assetBaseUr
         placeholder: f.placeholder ?? base.placeholder ?? "",
         regex: f.regex ?? base.regex ?? "",
         required: bool(f.required, base.required ?? false),
+        ...typed,
       };
     });
 

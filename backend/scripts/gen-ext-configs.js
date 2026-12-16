@@ -188,6 +188,29 @@ export const CASES = {
       ] })] }],
   ),
 
+  // One custom field of every type, served in two languages.
+  identifier_types: () => {
+    const custom = (name, label, over = {}) => ({ name, catalogue: false, label, help: "", placeholder: "", regex: "", required: false, ...over });
+    const identifiers = [
+      cat("patient_code"),
+      custom("visit_number", "Visit number", { placeholder: "V0", regex: "V\\d+", required: true }),
+      custom("handedness", "Handedness", { type: "single", display: "radio", required: true,
+        options: [{ value: "left", label: "Left-handed" }, { value: "right", label: "Right-handed" }, { value: "both", label: "Ambidextrous" }] }),
+      custom("diagnosis", "Diagnosis", { type: "single", display: "dropdown", help: "Main diagnosis",
+        options: [{ value: "PD", label: "Parkinson's disease" }, { value: "MSA", label: "Multiple system atrophy" }, { value: "HC", label: "Healthy control" }] }),
+      custom("symptoms", "Symptoms", { type: "multiple", help: "Tick all that apply",
+        options: [{ value: "tremor", label: "Tremor" }, { value: "rigidity", label: "Rigidity" }, { value: "bradykinesia", label: "Bradykinesia" }] }),
+      custom("weight", "Weight", { type: "number", min: 30, max: 250, decimals: true, unit: "kg" }),
+      custom("updrs", "MDS-UPDRS III", { type: "number", min: 0, max: 132 }),
+      custom("diagnosis_date", "Date of diagnosis", { type: "date" }),
+    ];
+    return args(
+      site({ defaultLanguage: "en", languages: ["en", "cs"] }),
+      [{ name: "Field Type Study", protocols: ["en", "cs"].map((lang, i) => proto({ id: 120 + i, gid: 120, name: "Field types", lang, identifiers, tasks: [task("phonation")],
+        fileName: "${field.patient_code}_${field.handedness}_${taskIndex}_${task.subtype}_Rep${repetition}" })) }],
+    );
+  },
+
   // No site settings at all -> defaults.
   empty_settings: () => args(
     site(null),

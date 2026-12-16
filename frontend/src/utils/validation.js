@@ -5,6 +5,8 @@ import {
   FIELD_NAME_RE,
   IDENTIFIER_CATALOGUE,
   DEFAULT_RECORDINGS_FILE_NAME,
+  customFieldError,
+  isFileNameField,
 } from "../components/Identifiers/IdentifierFields";
 
 const CATALOGUE_NAMES = new Set(IDENTIFIER_CATALOGUE.map((f) => f.name));
@@ -104,11 +106,17 @@ export const validate = {
       (!f.catalogue && (!rules.isRequired(f.label) || CATALOGUE_NAMES.has(f.name)))
     );
     if (badIdentifier || new Set(names).size !== names.length) errors.identifiers = "invalidIdentifiers";
+    else {
+      const typeError = ids.map(customFieldError).find(Boolean);
+      if (typeError) errors.identifiers = typeError;
+    }
 
     const tpl = (data.recordings_file_name ?? "").trim() || DEFAULT_RECORDINGS_FILE_NAME;
     if (!tpl.includes("${taskIndex}")) errors.recordings_file_name = "taskIndexRequired";
-    else if ([...tpl.matchAll(/\$\{field\.([^}]*)\}/g)].some((m) => !names.includes(m[1]))) {
-      errors.recordings_file_name = "unknownField";
+    else {
+      const used = [...tpl.matchAll(/\$\{field\.([^}]*)\}/g)].map((m) => m[1]);
+      if (used.some((n) => !names.includes(n))) errors.recordings_file_name = "unknownField";
+      else if (ids.some((f) => used.includes(f.name) && !isFileNameField(f))) errors.recordings_file_name = "unusableField";
     }
 
     if (data.instructions_pdf_url && !/^https?:\/\/\S+$/.test(data.instructions_pdf_url.trim())) {
