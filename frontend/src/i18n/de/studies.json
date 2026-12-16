@@ -182,6 +182,7 @@
     "addTask": "{{name}} hinzufügen",
     "customQuestionnaire": "Eigener Fragebogen…",
     "customQuestionnaireHint": "Eigene Fragen schreiben",
+    "customSpeechHint": "Eigenen Titel und eigene Anweisungen schreiben",
     "protocolTasks_one": "Protokoll · {{count}} Aufgabe",
     "protocolTasks_other": "Protokoll · {{count}} Aufgaben",
     "emptyHint": "Fügen Sie Aufgaben aus der Liste links hinzu.",

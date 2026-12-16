@@ -182,6 +182,7 @@
     "addTask": "Add {{name}}",
     "customQuestionnaire": "Custom questionnaire…",
     "customQuestionnaireHint": "Write your own questions",
+    "customSpeechHint": "Write your own title and instructions",
     "protocolTasks_one": "Protocol · {{count}} task",
     "protocolTasks_other": "Protocol · {{count}} tasks",
     "emptyHint": "Add tasks from the list on the left.",

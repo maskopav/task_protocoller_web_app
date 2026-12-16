@@ -5,6 +5,7 @@ import { taskBaseConfig } from "../../config/tasksBase";
 import { translateTaskName, translateTaskDescription, getAllParams, getDefaultParams } from "../../utils/translations";
 import { Icon, IconButton } from "../ui";
 import InfoTooltip from "../InfoToolTip/InfoToolTip";
+import { CUSTOM_SPEECH } from "../../utils/customSpeech";
 import { defaultLabel, isPlainObject } from "./paramText";
 
 export default function TaskList({ onCreate, onAddQuestionnaire }) {
@@ -15,8 +16,10 @@ export default function TaskList({ onCreate, onAddQuestionnaire }) {
 
   const tasksByType = useMemo(
     () => Object.entries(taskBaseConfig)
+      // The custom speech task goes last in its group, like the custom questionnaire.
+      .sort(([a], [b]) => (a === CUSTOM_SPEECH) - (b === CUSTOM_SPEECH))
       // The generic manual questionnaire is rendered as a special "Custom questionnaire…" row at the
-      // top of the questionnaire group (it opens the editor instead of adding defaults).
+      // bottom of the questionnaire group (it opens the editor instead of adding defaults).
       .filter(([category]) => category !== "questionnaire")
       .reduce((acc, [category, task]) => {
         const type = task.type || "other";
@@ -69,17 +72,20 @@ export default function TaskList({ onCreate, onAddQuestionnaire }) {
               </button>
               {open && (
                 <ul className="pe-task-options">
-                  {showCustom && (
-                    <li className="pe-option pe-option-custom" data-testid="task-option-custom-questionnaire">
-                      <div className="pe-option-body">
-                        <div className="pe-option-title">{customName}</div>
-                        <div className="pe-params">{customHint}</div>
-                      </div>
-                      <IconButton icon="plus" label={customName} onClick={onAddQuestionnaire} data-testid="add-questionnaire" />
-                    </li>
-                  )}
                   {items.map(({ category }) => {
                     const name = translateTaskName(category);
+                    // Author-written like the custom questionnaire, so its row looks the same.
+                    if (category === CUSTOM_SPEECH) {
+                      return (
+                        <li key={category} className="pe-option pe-option-custom" data-testid={`task-option-${category}`}>
+                          <div className="pe-option-body">
+                            <div className="pe-option-title">{name}…</div>
+                            <div className="pe-params">{ts("editor.customSpeechHint")}</div>
+                          </div>
+                          <IconButton icon="plus" label={ts("editor.addTask", { name })} onClick={() => onCreate(category)} />
+                        </li>
+                      );
+                    }
                     const params = getAllParams(category);
                     const defaults = getDefaultParams(category);
                     return (
@@ -90,7 +96,7 @@ export default function TaskList({ onCreate, onAddQuestionnaire }) {
                             <InfoTooltip title={name} text={translateTaskDescription(category)} />
                           </div>
                           <div className="pe-params">
-                            {/* Structured params (customSpeech texts) have no one-line default to show */}
+                            {/* Structured params have no one-line default to show */}
                             {Object.entries(params).filter(([key, p]) => !isPlainObject(defaults[key] ?? p.default)).map(([key, p], i) => (
                               <span key={key}>
                                 {i > 0 && " · "}
@@ -103,6 +109,15 @@ export default function TaskList({ onCreate, onAddQuestionnaire }) {
                       </li>
                     );
                   })}
+                  {showCustom && (
+                    <li className="pe-option pe-option-custom" data-testid="task-option-custom-questionnaire">
+                      <div className="pe-option-body">
+                        <div className="pe-option-title">{customName}</div>
+                        <div className="pe-params">{customHint}</div>
+                      </div>
+                      <IconButton icon="plus" label={customName} onClick={onAddQuestionnaire} data-testid="add-questionnaire" />
+                    </li>
+                  )}
                 </ul>
               )}
             </li>

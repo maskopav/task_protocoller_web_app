@@ -53,14 +53,17 @@ describe("boolean defaults read Yes/No (F-007)", () => {
     });
   });
 
-  it("the questionnaire group starts with a Custom questionnaire row that opens the editor", async () => {
+  it("the questionnaire group ends with a Custom questionnaire row that opens the editor", async () => {
     let opened = 0;
     const { container } = render(
       <ConfirmDialogProvider><TaskList onCreate={() => {}} onAddQuestionnaire={() => { opened += 1; }} /></ConfirmDialogProvider>,
     );
     const custom = container.querySelector('[data-testid="task-option-custom-questionnaire"]');
     expect(custom).not.toBeNull();
-    expect(custom.parentElement.firstElementChild).toBe(custom);
+    expect(custom.parentElement.lastElementChild).toBe(custom);
+    expect(custom.parentElement.children.length).toBeGreaterThan(1);
+    const speech = container.querySelector('[data-testid="task-option-customSpeech"]');
+    expect(speech.parentElement.lastElementChild).toBe(speech);
     expect(custom.textContent).toContain("Custom questionnaire");
     click(container.querySelector('[data-testid="add-questionnaire"]'));
     expect(opened).toBe(1);

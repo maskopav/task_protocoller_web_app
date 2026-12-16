@@ -196,6 +196,7 @@
     "addTask": "Přidat {{name}}",
     "customQuestionnaire": "Vlastní dotazník…",
     "customQuestionnaireHint": "Napište si vlastní otázky",
+    "customSpeechHint": "Napište si vlastní název a instrukce",
     "protocolTasks_one": "Protokol · {{count}} úloha",
     "protocolTasks_few": "Protokol · {{count}} úlohy",
     "protocolTasks_many": "Protokol · {{count}} úlohy",
