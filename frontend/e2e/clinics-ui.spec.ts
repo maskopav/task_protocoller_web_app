@@ -30,7 +30,7 @@ test('the master always sees the clinics list, with the unassigned computers abo
   await expect(page).toHaveURL(new RegExp(`#/clinics/${CLINIC_A}/studies$`));
 });
 
-test('a user with one clinic is taken to it and sees the connection hint instead of the token', async ({ page }) => {
+test('a user with one clinic is taken to it and can see (but not replace) its token', async ({ page }) => {
   await uiLogin(page, USERS.clinic);
   await page.goto('/#/clinics');
   await expect(page).toHaveURL(new RegExp(`#/clinics/${CLINIC_A}/studies$`));
@@ -39,8 +39,12 @@ test('a user with one clinic is taken to it and sees the connection hint instead
   await expect(page.getByRole('navigation', { name: 'Breadcrumb' })).toHaveCount(0);
 
   await page.getByTestId('clinic-tab-computers').click();
-  await expect(page.getByTestId('clinic-token-ask')).toContainText('Ask your administrator');
-  await expect(page.getByTestId('clinic-token')).toHaveCount(0);
+  const token = page.getByTestId('clinic-token');
+  await expect(token).not.toContainText(SITE_A_TOKEN);
+  await page.getByTestId('clinic-token-toggle').click();
+  await expect(token).toContainText(SITE_A_TOKEN);
+  await expect(page.getByTestId('clinic-token-rotate')).toHaveCount(0);
+  await expect(page.getByTestId('clinic-connection')).not.toContainText('Server address');
   // The clinic's own computer is listed; computers waiting in quarantine are not.
   await expect(page.locator('tr', { hasText: F.s1.installationId })).toBeVisible();
   await expect(page.locator('tr', { hasText: F.q1.installationId })).toHaveCount(0);

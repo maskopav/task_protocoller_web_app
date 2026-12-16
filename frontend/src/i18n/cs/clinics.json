@@ -135,12 +135,10 @@
   "connection": {
     "title": "Připojení počítače",
     "hint": "Zadejte v desktopové aplikaci v Nastavení.",
-    "server": "Adresa serveru",
     "token": "Přístupový token",
     "show": "Zobrazit",
     "hide": "Skrýt",
     "rotate": "Vyměnit token…",
-    "askAdmin": "Přístupový token vám sdělí administrátor.",
     "rotateTitle": "Vyměnit přístupový token?",
     "rotateWarning": "Každý počítač se starým tokenem přestane dostávat aktualizace a nebude moci nahrávat, dokud na něm nezadáte nový token.",
     "rotateConfirm": "Vyměnit token",

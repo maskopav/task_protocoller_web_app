@@ -490,7 +490,7 @@ export function ProtocolEditor({
       )}
 
       <div className={`pe-grid${readOnly ? " pe-grid-readonly" : ""}`}>
-        {!readOnly && <TaskList onCreate={handleCreateTask} />}
+        {!readOnly && <TaskList onCreate={handleCreateTask} onAddQuestionnaire={handleCreateQuestionnaire} />}
 
         <ProtocolForm
           tasks={tasks}
@@ -502,7 +502,6 @@ export function ProtocolEditor({
           onDrop={handleDrop}
           onEdit={handleEditTask}
           onDelete={handleDelete}
-          onAddQuestionnaire={handleCreateQuestionnaire}
         />
 
         <ProtocolSettings

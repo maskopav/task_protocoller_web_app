@@ -27,15 +27,44 @@ const device = (over) => ({
   lastSeenAt: "2026-10-28T10:00:00Z", lastConfigVersion: null, lastConfigAt: null, health: { key: "healthy", tone: "ok" }, ...over,
 });
 
-async function mount(devices) {
+async function mount(devices, { site = { id: 4 }, isMaster = false } = {}) {
   await act(async () => {
     root.render(
       <MemoryRouter><ToastProvider><ConfirmDialogProvider>
-        <ClinicComputersTab site={{ id: 4 }} devices={devices} isMaster={false} onChanged={vi.fn()} />
+        <ClinicComputersTab site={site} devices={devices} isMaster={isMaster} onChanged={vi.fn()} />
       </ConfirmDialogProvider></ToastProvider></MemoryRouter>,
     );
   });
 }
+
+describe("ClinicComputersTab connection card", () => {
+  const TOKEN = "tok3n_tok3n_tok3n_tok3n";
+  const card = () => host.querySelector('[data-testid="clinic-connection"]');
+
+  it("an assigned non-master sees the masked token with Show, but no Replace button", async () => {
+    await i18n.changeLanguage("en");
+    await mount([], { site: { id: 4, access_token: TOKEN }, isMaster: false });
+    expect(host.querySelector('[data-testid="clinic-token"]')).not.toBeNull();
+    expect(card().textContent).not.toContain(TOKEN);
+    expect(host.querySelector('[data-testid="clinic-token-toggle"]')).not.toBeNull();
+    expect(host.querySelector('[data-testid="clinic-token-rotate"]')).toBeNull();
+    await act(async () => host.querySelector('[data-testid="clinic-token-toggle"]').click());
+    expect(card().textContent).toContain(TOKEN);
+  });
+
+  it("the master also gets the Replace button", async () => {
+    await i18n.changeLanguage("en");
+    await mount([], { site: { id: 4, access_token: TOKEN }, isMaster: true });
+    expect(host.querySelector('[data-testid="clinic-token-rotate"]')).not.toBeNull();
+  });
+
+  it("has no server address row", async () => {
+    await i18n.changeLanguage("en");
+    await mount([], { site: { id: 4, access_token: TOKEN }, isMaster: true });
+    expect([...card().querySelectorAll("dt")].map((d) => d.textContent)).toEqual(["Access token"]);
+    expect(card().textContent).not.toContain("Server address");
+  });
+});
 
 describe("ClinicComputersTab config column", () => {
   for (const lng of ["en", "cs", "de"]) {

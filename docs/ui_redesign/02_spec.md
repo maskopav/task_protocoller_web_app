@@ -75,7 +75,8 @@ computers I see      = computers of clinics I see; unassigned/quarantined: maste
 | Toggle "runs at" for a study and clinic | master, or an editor of the study who **also sees that clinic** |
 | Create a clinic | master, or a user with `can_create_sites`. The creator is assigned to it automatically. |
 | Edit a clinic (name, contacts, desktop settings) | master, or the clinic's creator (unchanged) |
-| Show or rotate the access token | master only (unchanged: the token is returned only to master) |
+| See and copy the access token | master, and every user assigned to the clinic (only on the clinic detail; the clinics list carries it for master only). Changed 2026-11-27. |
+| Rotate (replace) the access token | master only. Removing a user from a clinic does **not** invalidate a token they have seen: rotate it if that matters. |
 | Assign clinics to users, set the `can_create_*` flags, create users | master only |
 | Rename a computer, or assign an unassigned computer to a clinic | master only (unchanged) |
 | Browse the protocol library, and add an entry to a study | anyone who may write protocols: master, users with `can_create_projects`, and editors of at least one study. Adding needs edit rights on the target study. |
@@ -270,8 +271,8 @@ The functionality stays as it is. The layout changes to a workspace:
     - An editor of a study can remove it from this clinic (with confirmation), or add one of their studies here.
   - **Computers:**
     - **Connection** card:
-      - Master sees the server URL and the access token, masked with "Show" and "Copy". The rotate action carries a warning: "Every computer using the old token stops receiving updates."
-      - Non-master sees the line "Ask your administrator for the access token."
+      - Everyone assigned to the clinic sees the access token, masked, with "Show" and "Copy". There is no server URL row: the desktop app does not use it.
+      - Only the master gets "Replace token…". It carries a warning: "Every computer using the old token stops receiving updates."
     - **Computers** table: Name (rename for master), App version, **Config** (the config version the computer last received, "—" if none; the time it received it is the tooltip; F-087), Last seen (relative), Status (Healthy / Waiting / Silent / Failing / **Needs assignment**), Pending uploads.
     - Rejected uploads are not counted as uploads (F-045).
   - **Recordings:** the Recordings table, pre-filtered to this clinic.
@@ -398,7 +399,7 @@ The rules are the ones in §4. The whitelist SQL is removed. The upload scoping 
 | Project editors | `GET /projects/:id/editors` · `POST /projects/:id/editors` `{email}` · `DELETE /projects/:id/editors/:userId` |
 | Runs at | `PUT /projects/:id/sites/:siteId` · `DELETE /projects/:id/sites/:siteId` (the site side uses the same endpoints) |
 | Protocols | `GET /projects/:id/protocols?archived=0\|1` (grouped: one item per group, with `languages[]`) · `POST /protocols` (create, and save a new version) · `GET /protocols/:id` · `POST /protocols/:id/archive` |
-| Sites | `GET /sites` · `POST /sites` · `GET /sites/:id` (incl. `receives[]` = grouped protocols, `projects[]` with `can_edit`) · `PATCH /sites/:id` (`access_token` is accepted from master only, which is how "rotate" works) |
+| Sites | `GET /sites` · `POST /sites` · `GET /sites/:id` (incl. `receives[]` = grouped protocols, `projects[]` with `can_edit`, and `access_token` for the master and for users assigned to the clinic; `GET /sites` carries it for the master only) · `PATCH /sites/:id` (`access_token` is accepted from master only, which is how "rotate" works) |
 | Users (master) | `GET /users` · `POST /users` · `GET /users/:id` · `PATCH /users/:id` (`name`, `email`, `is_active`, `can_create_projects`, `can_create_sites`) · `PUT /users/:id/sites` `{site_ids:[]}` (replaces the set) |
 | Library | `GET /library?q=&lang=&mine=1` (current, non-withdrawn entries, grouped like protocols, with `used_in`) · `GET /library/:id` · `POST /protocols/:id/share` (copies the current version of a study protocol's group into the library, or adds a new library version when it was shared before) · `POST /library/:id/copy` `{project_id, name}` → `{protocol_id}` · `POST /library/:id/withdraw`. Library entries are edited through the normal `POST /protocols` save. When `project_id` is NULL, that save checks for the author or master. |
 | Uploads | unchanged paths, plus `GET /uploads/:sid/activity` (audit entries for that session, scoped like `getUpload`) · `GET /uploads/summary` gains `unassigned_devices` for master |

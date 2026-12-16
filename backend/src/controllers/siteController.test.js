@@ -373,6 +373,7 @@ describe('getSiteById', () => {
     const res = await call(asAdmin(2));
     expect(res.status).toHaveBeenCalledWith(404);
     expect(res.json).toHaveBeenCalledWith({ error: 'not_found' });
+    expect(JSON.stringify(res.json.mock.calls)).not.toContain(SITE_TOKEN);
   });
 
   it('returns projects with can_edit and receives[] grouped by study', async () => {
@@ -390,7 +391,9 @@ describe('getSiteById', () => {
     expect(body.receives).toEqual([
       { project_id: 4, project_name: 'Mine', protocols: [{ protocol_id: 10, name: 'P', version: 1, languages: ['en'] }] },
     ]);
-    expect(body).not.toHaveProperty('access_token');
+    // A user assigned to the clinic gets its token, so they can connect its computers.
+    expect(body.access_token).toBe(SITE_TOKEN);
+    expect(body).not.toHaveProperty('created_by');
     expect(body).not.toHaveProperty('protocols');
   });
 

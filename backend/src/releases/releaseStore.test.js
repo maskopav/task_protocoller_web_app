@@ -10,7 +10,7 @@ vi.mock('../utils/logger.js', () => ({
 }));
 
 const { logToFile } = await import('../utils/logger.js');
-const { createReleaseStore } = await import('./releaseStore.js');
+const { createReleaseStore, INSTALL_RE } = await import('./releaseStore.js');
 
 const sha = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 
@@ -76,6 +76,32 @@ describe('componentsFor', () => {
     const out = createReleaseStore(root).componentsFor('1.0.0', 'windows-x86_64');
     expect(out.map((c) => c.id)).toEqual(['app']);
     expect(logToFile).toHaveBeenCalledWith('WARN', expect.any(String), expect.anything());
+  });
+
+  it('passes a valid component version through; omits an invalid one; leaves others byte-identical', () => {
+    const dir = publish('1.0.0', { components: [
+      { id: 'app', target: 'app', artifact: 'app.zip' },
+      { id: 'runtime', target: 'runtime', artifact: 'runtime-macos-arm64.zip', version: '21.0.4+7' },
+      { id: 'r2', target: 'runtime', artifact: 'r2.zip', version: '21.0.4_7-ga' },
+      { id: 'r3', target: 'runtime', artifact: 'r3.zip', version: 21 },
+      { id: 'r4', target: 'runtime', artifact: 'r4.zip', version: '../x' },
+      { id: 'r6', target: 'runtime', artifact: 'r6.zip', version: 'a b' },
+      { id: 'r5', target: 'runtime', artifact: 'r5.zip', version: 'a'.repeat(65) },
+    ] });
+    expect(dir).toBeTruthy();
+    const out = createReleaseStore(root).componentsFor('1.0.0', 'windows-x86_64');
+    const byId = Object.fromEntries(out.map((c) => [c.id, c]));
+    expect(Object.keys(byId.app)).toEqual(['id', 'target', 'url', 'checksum']);
+    expect(byId.runtime.version).toBe('21.0.4+7'); // JDK-style build suffix is kept
+    expect(byId.r2.version).toBe('21.0.4_7-ga');
+    for (const id of ['r3', 'r4', 'r5', 'r6']) expect('version' in byId[id]).toBe(false);
+    expect(out).toHaveLength(7);
+  });
+
+  it('serves a valid version (e.g. 21.0.4)', () => {
+    publish('1.0.0', { components: [{ id: 'runtime', target: 'runtime', artifact: 'rt.zip', version: '21.0.4' }] });
+    expect(createReleaseStore(root).componentsFor('1.0.0', 'windows-x86_64')[0])
+      .toEqual({ id: 'runtime', target: 'runtime', url: 'download/1.0.0/rt.zip', checksum: sha(Buffer.from('1.0.0:rt.zip')), version: '21.0.4' });
   });
 
   it('returns [] for unknown platform, missing platform, and a bad manifest', () => {
@@ -171,5 +197,44 @@ describe('latestInstallBundles / latestInstallBundle', () => {
     publish('1.0.0');
     expect(createReleaseStore(root).latestInstallBundles()).toMatchObject({ version: '1.0.0', bundles: [] });
     expect(createReleaseStore(root).latestInstallBundle('recita-windows')).toBeNull();
+  });
+});
+
+describe('install bundle names (.dmg)', () => {
+  it('INSTALL_RE accepts install-*.dmg and rejects look-alikes', () => {
+    for (const ok of ['install-recita-macos-arm64.dmg', 'install-x.dmg', 'install-a.zip', 'install-a.tar.gz']) expect(INSTALL_RE.test(ok)).toBe(true);
+    for (const bad of ['../x.dmg', '../install-x.dmg', 'install-.dmg', 'install-', 'recita.dmg', 'Install-x.dmg',
+      'install-x.dmg.exe', 'install-x.dmgx', 'install-x.dmg\n', 'install-../x.dmg/y', 'x/install-x.dmg', 'install-x.pkg']) {
+      // names containing a separator never come from readdir, but the regex must not be the only guard
+      if (bad.includes('/')) continue;
+      expect(INSTALL_RE.test(bad)).toBe(false);
+    }
+  });
+
+  it('serves install-*.dmg (and its sidecar) but not other .dmg files, dirs or traversal', () => {
+    const dir = publish('1.0.0');
+    fs.writeFileSync(path.join(dir, 'install-recita-macos-arm64.dmg'), 'dmg');
+    fs.writeFileSync(path.join(dir, 'install-recita-macos-arm64.dmg.sha256'), `${sha(Buffer.from('dmg'))}  install-recita-macos-arm64.dmg\n`);
+    fs.writeFileSync(path.join(dir, 'other.dmg'), 'nope');
+    fs.mkdirSync(path.join(dir, 'install-dir.dmg'));
+    const store = createReleaseStore(root);
+    const allowed = store.allowedArtifacts('1.0.0');
+    expect(allowed.has('install-recita-macos-arm64.dmg')).toBe(true);
+    expect(allowed.has('install-recita-macos-arm64.dmg.sha256')).toBe(true);
+    expect(allowed.has('other.dmg')).toBe(false);
+    expect(allowed.has('install-dir.dmg')).toBe(false);
+    expect(store.resolveArtifactPath('1.0.0', 'other.dmg')).toBeNull();
+    expect(store.resolveArtifactPath('1.0.0', '../x.dmg')).toBeNull();
+    expect(store.resolveArtifactPath('1.0.0', 'install-dir.dmg')).toBeNull();
+    expect(store.resolveArtifactPath('1.0.0', 'install-recita-macos-arm64.dmg')).toBe(path.join(dir, 'install-recita-macos-arm64.dmg'));
+  });
+
+  it('latestInstallBundle("recita-macos") finds the dmg', () => {
+    const dir = publish('1.0.0');
+    fs.writeFileSync(path.join(dir, 'install-recita-macos-arm64.dmg'), 'dmg');
+    fs.writeFileSync(path.join(dir, 'install-recita-windows-x64.zip'), 'z');
+    const store = createReleaseStore(root);
+    expect(store.latestInstallBundle('recita-macos')).toEqual({ version: '1.0.0', name: 'install-recita-macos-arm64.dmg' });
+    expect(store.latestInstallBundles().bundles.map((b) => b.name)).toContain('install-recita-macos-arm64.dmg');
   });
 });

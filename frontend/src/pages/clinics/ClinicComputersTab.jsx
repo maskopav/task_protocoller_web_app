@@ -7,10 +7,7 @@ import { formatDateTime, formatRelative } from "../../utils/formatDate";
 import { apiErrorMessage } from "../../utils/apiError";
 import { AssignComputerModal, RenameComputerModal } from "./ComputerModals";
 import { compareVersions, computerName, computerStatus, generateAccessToken, newestVersion, sortComputers } from "./clinicLogic";
-import { absoluteApiAddress } from "../../utils/serverAddress";
 import "./clinics.css";
-
-const API_ADDRESS = absoluteApiAddress(import.meta.env.VITE_API_BASE);
 
 function ConnectionCard({ site, isMaster, onChanged }) {
   const { t } = useTranslation("clinics");
@@ -39,27 +36,20 @@ function ConnectionCard({ site, isMaster, onChanged }) {
   return (
     <Section title={t("connection.title")} hint={t("connection.hint")}>
       <div className="clinics-card" data-testid="clinic-connection">
-        {API_ADDRESS && (
-          <dl className="clinics-field-pair">
-            <dt>{t("connection.server")}</dt>
-            <dd><CopyField value={API_ADDRESS} label={t("connection.server")} /></dd>
-          </dl>
-        )}
-        {isMaster ? (
+        {/* Everyone assigned to the clinic gets the token from GET /sites/:id; only the master may rotate it. */}
+        {site.access_token && (
           <dl className="clinics-field-pair">
             <dt>{t("connection.token")}</dt>
             <dd>
               <div className="clinics-token">
-                <span className="clinics-token-field" data-testid="clinic-token"><CopyField value={site.access_token || ""} masked={!shown} label={t("connection.token")} /></span>
+                <span className="clinics-token-field" data-testid="clinic-token"><CopyField value={site.access_token} masked={!shown} label={t("connection.token")} /></span>
                 <Button size="sm" variant="quiet" onClick={() => setShown((s) => !s)} aria-pressed={shown} data-testid="clinic-token-toggle">
                   {shown ? t("connection.hide") : t("connection.show")}
                 </Button>
-                <Button size="sm" onClick={rotate} data-testid="clinic-token-rotate">{t("connection.rotate")}</Button>
+                {isMaster && <Button size="sm" onClick={rotate} data-testid="clinic-token-rotate">{t("connection.rotate")}</Button>}
               </div>
             </dd>
           </dl>
-        ) : (
-          <p data-testid="clinic-token-ask">{t("connection.askAdmin")}</p>
         )}
       </div>
     </Section>

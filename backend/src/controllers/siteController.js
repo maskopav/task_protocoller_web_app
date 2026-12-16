@@ -48,16 +48,17 @@ const normalizeConfigJson = (input) => {
 const dupEntryCode = (err) =>
   /access_token/.test(err.sqlMessage || err.message || "") ? "token_taken" : "name_taken";
 
-// The access token is a site's only credential for the desktop app, so it
-// leaves the API for the master role alone. Every other caller gets the row
-// with that column stripped rather than a differently-shaped SELECT per branch.
+// The access token is a site's only credential for the desktop app. It leaves
+// the API for the master, and — on the clinic detail only (withToken) — for a
+// user assigned to that clinic, so they can connect its computers. Lists strip
+// it for non-masters. Rotating it stays master-only (see updateSite).
 // can_edit (settings tab) is master or the clinic's creator.
-const siteRow = (row, isMaster = false, userId = null) => {
+const siteRow = (row, isMaster = false, userId = null, { withToken = false } = {}) => {
   const { access_token, created_by, ...rest } = row;
   const isOwner = created_by != null && userId != null && Number(created_by) === Number(userId);
   return {
     ...rest,
-    ...(isMaster && access_token !== undefined ? { access_token } : {}),
+    ...((isMaster || withToken) && access_token !== undefined ? { access_token } : {}),
     config_json: parseJson(row.config_json, null),
     is_owner: isOwner,
     can_edit: isMaster || isOwner,
@@ -223,7 +224,8 @@ export const getSiteById = async (req, res) => {
     );
 
     res.json({
-      ...siteRow(rows[0], isMaster, userId),
+      // Every caller here is the master or assigned to this clinic (checked above).
+      ...siteRow(rows[0], isMaster, userId, { withToken: true }),
       projects,
       receives: groupReceives(protocolRows),
       // Kept for the clinic's "add a study" affordance: whoever may edit the
