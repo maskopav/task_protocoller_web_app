@@ -1,0 +1,24 @@
+# Copy of the file in docs/container_deployment.md. Change both together.
+[Unit]
+Description=TaskProtocoller backend (Express API)
+After=network-online.target mariadb.service
+Wants=network-online.target
+Requires=mariadb.service
+
+[Service]
+Type=simple
+User=taskprot
+Group=taskprot
+WorkingDirectory=/opt/task-protocoller/backend
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/task-protocoller/backend/logs /srv/task-protocoller/data
+
+[Install]
+WantedBy=multi-user.target

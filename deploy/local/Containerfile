@@ -1,0 +1,16 @@
+# A local stand-in for the share_web test server: one Ubuntu 26.04 machine with
+# systemd, nginx, Node and MariaDB. The app itself is put in by local-prod.sh.
+FROM docker.io/library/ubuntu:26.04
+ENV DEBIAN_FRONTEND=noninteractive
+RUN apt-get update -qq \
+ && apt-get install -y -qq systemd systemd-sysv nodejs npm nginx build-essential python3 mariadb-server openssl curl \
+ && rm -rf /var/lib/apt/lists/*
+RUN useradd --system --home /opt/task-protocoller --shell /usr/sbin/nologin taskprot \
+ && mkdir -p /opt/task-protocoller/backend /opt/task-protocoller/frontend /opt/task-protocoller/locales \
+ && rm -f /etc/nginx/sites-enabled/default
+COPY task-protocoller.service /etc/systemd/system/task-protocoller.service
+COPY nginx-site.conf /etc/nginx/sites-available/task-protocoller
+RUN ln -s /etc/nginx/sites-available/task-protocoller /etc/nginx/sites-enabled/ \
+ && systemctl enable nginx mariadb
+STOPSIGNAL SIGRTMIN+3
+CMD ["/sbin/init"]

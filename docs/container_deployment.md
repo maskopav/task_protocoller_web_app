@@ -4,6 +4,9 @@ How to deploy this app to the test container at `192.168.122.183`, written for
 people and for coding agents. The first two sections cover a routine redeploy.
 The rest covers first-time setup, resetting the database and troubleshooting.
 
+To run the same setup on your own computer, see [`deploy/local/`](../deploy/local/README.md). It has
+copies of the systemd unit and the nginx site below: change both together.
+
 ## Target at a glance
 
 | | |
