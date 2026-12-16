@@ -3,6 +3,7 @@ import { executeQuery } from "../db/queryHelper.js";
 import bcrypt from "bcrypt";
 import { logToFile } from '../utils/logger.js';
 import { sendAdminWelcomeEmail } from "../utils/emailService.js";
+import { getAppBaseUrl } from "../utils/appBaseUrl.js";
 import { ROLES, CREATABLE_ROLES } from "../config/roles.js";
 
 // Fetch all users for the management table
@@ -43,6 +44,13 @@ export const createAdmin = async (req, res) => {
         return res.status(400).json({ error: "Invalid role" });
     }
 
+    // Checked before the account is created: without it the welcome email
+    // (the new admin's only copy of the temporary password) can't be sent.
+    const appBaseUrl = getAppBaseUrl();
+    if (!appBaseUrl) {
+        return res.status(500).json({ error: "APP_BASE_URL is not configured on the server, so the welcome email can't be sent" });
+    }
+
     try {
         const existingUsers = await executeQuery("SELECT id FROM users WHERE email = ?", [email]);
         if (existingUsers.length > 0) {
@@ -74,17 +82,13 @@ export const createAdmin = async (req, res) => {
             }
         }
 
-        // 5. Send the Welcome Email
-        // Determine Base URL from headers (Matches authController logic)
-        let baseUrl = req.headers.referer || req.headers.origin;
-        if (baseUrl && baseUrl.endsWith('/')) {
-            baseUrl = baseUrl.slice(0, -1);
-        }
+        // 5. Send the Welcome Email (login link from APP_BASE_URL, never request
+        // headers -- see utils/appBaseUrl.js)
         // We do this asynchronously to not block the response
         sendAdminWelcomeEmail(email, { 
             fullName: full_name, 
             tempPassword,
-            loginLink: baseUrl,
+            loginLink: appBaseUrl,
         }, lang).catch(err => logToFile("ERROR", "Failed to send admin welcome email", {
             email,
             fullName: full_name,

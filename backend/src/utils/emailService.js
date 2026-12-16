@@ -107,8 +107,10 @@ export async function sendParticipantCredentials(email, data, lang = "en") {
 export async function sendPasswordResetEmail(email, resetLink, protocolToken, lang = "en") {
   const t = i18next.getFixedT(lang, "common");
   
-  // If a protocol token exists, append it to the reset link
-  const finalResetLink = `${resetLink}?returnToken=${protocolToken}`;
+  // If a protocol token exists, append it to the reset link. Encoded: it comes
+  // from the request, and a raw `"` would let the sender put their own link
+  // or HTML into this email.
+  const finalResetLink = `${resetLink}?returnToken=${encodeURIComponent(protocolToken)}`;
 
   const html = `
     <div style="font-family: sans-serif; padding: 20px;">

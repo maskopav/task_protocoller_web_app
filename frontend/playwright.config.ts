@@ -53,7 +53,9 @@ export default defineConfig({
       // 15-minute window, more often than the production limit of 10 allows
       // (backend/src/middleware/rateLimiter.js). admin-rate-limit.spec.ts
       // still proves limiting works, on the separately limited auth routes.
-      env: { LOGIN_RATE_LIMIT: '1000' },
+      // APP_BASE_URL: email links are built from it, and admin creation and
+      // forgot-password refuse to run without it (backend/src/utils/appBaseUrl.js).
+      env: { LOGIN_RATE_LIMIT: '1000', APP_BASE_URL: FRONTEND_URL },
       reuseExistingServer: false,
       timeout: 60_000,
       stdout: 'pipe',

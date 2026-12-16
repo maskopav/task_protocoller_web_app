@@ -6,6 +6,7 @@ import { assignProtocolToParticipant } from "../utils/assignmentHelper.js";
 import { sendParticipantCredentials, sendPasswordResetEmail } from "../utils/emailService.js";
 import { logToFile } from "../utils/logger.js";
 import { signAdminToken } from "../utils/jwt.js";
+import { getAppBaseUrl } from "../utils/appBaseUrl.js";
 
 const SALT_ROUNDS = 10;
 
@@ -20,6 +21,9 @@ async function findParticipantByEmail(email) {
 // POST /api/auth/signup
 export const participantSignup = async (req, res) => {
   const { projectToken, full_name, birth_date, sex, email, contact_phone } = req.body;
+
+  const appBaseUrl = getAppBaseUrl();
+  if (!appBaseUrl) return res.status(500).json({ error: "Signup failed." });
 
   try {
     // 1. Resolve Project Protocol
@@ -73,11 +77,8 @@ export const participantSignup = async (req, res) => {
       // Activate
       await conn.query(`UPDATE participant_protocols SET is_active=1, start_date = UTC_TIMESTAMP() WHERE id=?`, [assignment.participant_protocol_id]);
 
-      // Send Email
-      // Use Referer to get the full path before the hash (e.g., /test/dist/)
-      // Fallback to origin if Referer is missing
-      const baseUrl = req.headers.referer || req.headers.origin;
-      const link = `${baseUrl}#/participant/${assignment.unique_token}`;
+      // Send Email (link from APP_BASE_URL, never request headers -- see utils/appBaseUrl.js)
+      const link = `${appBaseUrl}/#/participant/${assignment.unique_token}`;
       await sendParticipantCredentials(email, full_name, rawPassword, link);
 
       return assignment.unique_token;
@@ -149,6 +150,10 @@ export const participantLogin = async (req, res) => {
 // POST /api/auth/forgot-password
 export const forgotPassword = async (req, res) => {
   const { email, protocolToken, lang } = req.body;
+
+  const appBaseUrl = getAppBaseUrl();
+  if (!appBaseUrl) return res.status(500).json({ error: "Request failed" });
+
   try {
     const participant = await findParticipantByEmail(email);
     if (!participant) {
@@ -165,14 +170,8 @@ export const forgotPassword = async (req, res) => {
       [token, participant.id]
     );
 
-    // Send Email
-    // Use Referer to get the full path before the hash (e.g., /test/dist/)
-    // Fallback to origin if Referer is missing
-    let baseUrl = req.headers.referer || req.headers.origin;
-    if (baseUrl.endsWith('/')) {
-      baseUrl = baseUrl.slice(0, -1); // Remove trailing slash
-    }
-    const resetLink = `${baseUrl}/#/reset-password/${token}`;
+    // Send Email (link from APP_BASE_URL, never request headers -- see utils/appBaseUrl.js)
+    const resetLink = `${appBaseUrl}/#/reset-password/${token}`;
     await sendPasswordResetEmail(email, resetLink, protocolToken, lang);
 
     res.json({ success: true });
@@ -267,6 +266,10 @@ export const adminLogin = async (req, res) => {
 // POST /api/auth/admin/forgot-password
 export const adminForgotPassword = async (req, res) => {
   const { email, lang } = req.body;
+
+  const appBaseUrl = getAppBaseUrl();
+  if (!appBaseUrl) return res.status(500).json({ error: "Request failed" });
+
   try {
     const rows = await executeQuery(`SELECT id FROM users WHERE email = ?`, [email]);
     if (rows.length === 0) {
@@ -281,11 +284,9 @@ export const adminForgotPassword = async (req, res) => {
       [token, rows[0].id]
     );
 
-    let baseUrl = req.headers.referer || req.headers.origin;
-    if (baseUrl.endsWith('/')) baseUrl = baseUrl.slice(0, -1);
-    
     // Admins redirect to the root admin login after reset
-    const resetLink = `${baseUrl}/#/admin/reset-password/${token}`;
+    // (link from APP_BASE_URL, never request headers -- see utils/appBaseUrl.js)
+    const resetLink = `${appBaseUrl}/#/admin/reset-password/${token}`;
     
     // Reuse existing email service helper (pass null for protocolToken)
     await sendPasswordResetEmail(email, resetLink, null, lang);

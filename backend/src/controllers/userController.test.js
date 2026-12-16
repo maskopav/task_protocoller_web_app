@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeAll, afterAll, beforeEach } from "vitest";
 
 vi.mock("../db/queryHelper.js", () => ({
   executeQuery: vi.fn(),
@@ -14,6 +14,7 @@ vi.mock("../utils/emailService.js", () => ({
 }));
 
 const { executeQuery } = await import("../db/queryHelper.js");
+const { sendAdminWelcomeEmail } = await import("../utils/emailService.js");
 const { createAdmin } = await import("./userController.js");
 
 function makeReq(body) {
@@ -34,8 +35,17 @@ function makeRes() {
 // "admin" (existing behavior) or the new "survey_agency". Never "master"
 // itself, which would turn this endpoint into a privilege-escalation path.
 describe("createAdmin", () => {
+  // The welcome email's login link comes from APP_BASE_URL (see below).
+  const originalBaseUrl = process.env.APP_BASE_URL;
+  beforeAll(() => { process.env.APP_BASE_URL = "https://app.example.org/"; });
+  afterAll(() => {
+    if (originalBaseUrl === undefined) delete process.env.APP_BASE_URL;
+    else process.env.APP_BASE_URL = originalBaseUrl;
+  });
+
   beforeEach(() => {
     executeQuery.mockReset();
+    sendAdminWelcomeEmail.mockClear();
   });
 
   it("defaults to the admin role when none is specified (existing behavior)", async () => {
@@ -88,5 +98,34 @@ describe("createAdmin", () => {
 
     expect(res.statusCode).toBe(400);
     expect(executeQuery).not.toHaveBeenCalled();
+  });
+
+  it("puts APP_BASE_URL in the welcome email's login link, ignoring a forged Referer", async () => {
+    executeQuery
+      .mockResolvedValueOnce([]) // no existing user
+      .mockResolvedValueOnce([{ id: 2 }]) // roles lookup
+      .mockResolvedValueOnce({ insertId: 12 }); // INSERT INTO users
+    const req = {
+      body: { email: "new@example.com", full_name: "New" },
+      headers: { referer: "https://evil.example/", origin: "https://evil.example" },
+    };
+    const res = makeRes();
+
+    await createAdmin(req, res);
+
+    expect(res.statusCode).toBe(201);
+    expect(sendAdminWelcomeEmail.mock.calls[0][1].loginLink).toBe("https://app.example.org");
+  });
+
+  it("refuses with 500 before creating the account when APP_BASE_URL is not set", async () => {
+    delete process.env.APP_BASE_URL;
+    const res = makeRes();
+
+    await createAdmin(makeReq({ email: "new@example.com", full_name: "New" }), res);
+
+    process.env.APP_BASE_URL = "https://app.example.org/";
+    expect(res.statusCode).toBe(500);
+    expect(executeQuery).not.toHaveBeenCalled();
+    expect(sendAdminWelcomeEmail).not.toHaveBeenCalled();
   });
 });

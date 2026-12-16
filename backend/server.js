@@ -17,6 +17,7 @@ import userProjectsRouter from "./src/routes/userProjects.js";
 import adminBookingRouter from "./src/routes/adminBooking.js";
 import { logFrontendToFile, readSystemLog } from "./src/utils/logger.js";
 import { requireAuth, requireRole } from "./src/middleware/authMiddleware.js";
+import { getAppBaseUrl } from "./src/utils/appBaseUrl.js";
 
 import cors from "cors";
 
@@ -25,6 +26,14 @@ import cors from "cors";
 // "can't reach the server" message. Refuse to boot instead.
 if (!process.env.JWT_SECRET) {
   throw new Error("JWT_SECRET is not set — add it to backend/.env");
+}
+
+// Email links (password resets, sign-up, new-admin welcome) are built from
+// APP_BASE_URL (src/utils/appBaseUrl.js), and those emails are refused
+// without it. Not fatal -- participant sessions don't need it -- but said
+// here at startup rather than when someone first needs a password reset.
+if (!getAppBaseUrl()) {
+  console.warn("⚠️  APP_BASE_URL is not set — password-reset, sign-up and admin welcome emails will be refused. Add it to backend/.env");
 }
 
 const app = express();
