@@ -67,41 +67,6 @@ async function sendEmail({ to, subject, html, attachments = [], lang = "en" }) {
 }
 
 /**
- * HELPER: Participant Credentials (with QR)
- */
-export async function sendParticipantCredentials(email, data, lang = "en") {
-  const t = i18next.getFixedT(lang, "common");
-  const qrCodeBuffer = await QRCode.toBuffer(data.personalLink);
-
-  const html = `
-    <div style="font-family: sans-serif; max-width: 600px; border: 1px solid #eee; padding: 20px;">
-      <h2 style="color: #3764df;">${t("email.welcome", { name: data.name })}</h2>
-      <p>${t("email.assignedProtocol")}</p>
-      <div style="text-align: center; background: #f9f9f9; padding: 20px; margin: 20px 0;">
-        <a href="${data.personalLink}" style="background:#3764df; color:white; padding:12px 25px; text-decoration:none; border-radius:5px;">
-           ${t("email.openProtocol")}
-        </a>
-        <br/><br/>
-        <img src="cid:qrcode" width="150" />
-      </div>
-      <p>${t("email.manualLogin")}:</p>
-      <ul>
-        <li><strong>Email:</strong> ${email}</li>
-        <li><strong>${t("email.password")}:</strong> ${data.password}</li>
-      </ul>
-    </div>
-  `;
-
-  return sendEmail({
-    to: email,
-    subject: t("email.subjectCredentials"),
-    html,
-    attachments: [{ filename: "qrcode.png", content: qrCodeBuffer, cid: "qrcode" }],
-    lang
-  });
-}
-
-/**
  * HELPER: Admin Password Reset
  */
 export async function sendPasswordResetEmail(email, resetLink, protocolToken, lang = "en") {

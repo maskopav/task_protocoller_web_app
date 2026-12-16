@@ -28,12 +28,12 @@ if (!process.env.JWT_SECRET) {
   throw new Error("JWT_SECRET is not set — add it to backend/.env");
 }
 
-// Email links (password resets, sign-up, new-admin welcome) are built from
+// Email links (password resets, new-admin welcome) are built from
 // APP_BASE_URL (src/utils/appBaseUrl.js), and those emails are refused
 // without it. Not fatal -- participant sessions don't need it -- but said
 // here at startup rather than when someone first needs a password reset.
 if (!getAppBaseUrl()) {
-  console.warn("⚠️  APP_BASE_URL is not set — password-reset, sign-up and admin welcome emails will be refused. Add it to backend/.env");
+  console.warn("⚠️  APP_BASE_URL is not set — password-reset and admin welcome emails will be refused. Add it to backend/.env");
 }
 
 const app = express();
@@ -81,7 +81,7 @@ app.use("/mappings", mappingsRouter);
 // Public: participant-facing routes are individually gated by their own
 // unguessable per-participant access token inside the router.
 app.use("/participant-protocols", participantProtocolsRouter);
-// Public: participant signup/login and session/recording/task-result writes
+// Public: participant login and session/recording/task-result writes
 // during an active study session, gated by participant tokens, not admin auth.
 app.use("/sessions", sessionsRouter);
 app.use("/recordings", recordingsRouter);

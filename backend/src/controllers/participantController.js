@@ -146,9 +146,9 @@ export const bulkImportParticipants = async (req, res) => {
     return res.status(400).json({ error: "CSV contains no external_id values" });
   }
 
-  // Referer/origin, not an env var -- same approach authController.js's
-  // signup flow already uses to build the participant link, since the
-  // frontend's own base path/port isn't known to the backend otherwise.
+  // Referer/origin, not APP_BASE_URL: these links only go back to the admin
+  // who sent this request and are never emailed, so a forged header only
+  // affects the sender. (Email links must use APP_BASE_URL -- utils/appBaseUrl.js.)
   const baseUrl = req.headers.referer || req.headers.origin || "";
   const seen = new Set();
   const rows = [];

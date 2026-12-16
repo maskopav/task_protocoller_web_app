@@ -83,3 +83,17 @@ describe("POST /auth/setup-profile", () => {
     expect(params[params.length - 1]).toBe(7);
   });
 });
+
+// Participants are created only by admins; public self sign-up was removed.
+describe("POST /auth/signup", () => {
+  it("no longer exists and creates nothing", async () => {
+    executeQuery.mockReset();
+
+    const res = await request(buildApp())
+      .post("/auth/signup")
+      .send({ projectToken: "pt", full_name: "Anyone", email: "anyone@test.com" });
+
+    expect(res.status).toBe(404);
+    expect(executeQuery).not.toHaveBeenCalled();
+  });
+});

@@ -1,8 +1,7 @@
 // backend/src/utils/appBaseUrl.js
 import { logToFile } from "./logger.js";
 
-// Links in emails (password resets, sign-up credentials, the new-admin
-// welcome) must point at this app's own address, so it comes from the
+// Links in emails (password resets, the new-admin welcome) must point at this app's own address, so it comes from the
 // APP_BASE_URL setting. It used to be taken from the request's Referer/Origin
 // header, which whoever sends the request controls: anyone could have a
 // genuine reset email from this app's account carry a link to their own

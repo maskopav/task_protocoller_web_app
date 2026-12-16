@@ -22,8 +22,8 @@ export function createLoginLimiter(overrides = {}) {
   });
 }
 
-// The rest of /auth/* (signup, forgot/reset-password, setup-profile) — still
-// worth limiting (email-bombing via forgot-password, signup spam), but not a
+// The rest of /auth/* (forgot/reset-password, setup-profile) — still
+// worth limiting (email-bombing via forgot-password), but not a
 // direct credential-guessing surface, so a looser cap.
 export function createAuthLimiter(overrides = {}) {
   return rateLimit({

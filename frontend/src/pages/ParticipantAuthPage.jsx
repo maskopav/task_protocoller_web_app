@@ -4,7 +4,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useTranslation, Trans } from "react-i18next"
 import { LanguageSwitcher } from "../components/LanguageSwitcher/LanguageSwitcher";
 import AuthForm from "../components/AuthForm/AuthForm";
-import { signupParticipant, loginParticipant, forgotPassword } from "../api/auth";
+import { loginParticipant, forgotPassword } from "../api/auth";
 import "./Pages.css"
 
 const TaskIcon = () => (
@@ -36,6 +36,7 @@ export default function ParticipantAuthPage() {
         <span></span>
         <LanguageSwitcher />
       </div>
+      {/* No onSignup, so no Sign Up tab: participants are created only by admins. */}
       <AuthForm
         title={
           <div className="title-bar">
@@ -53,17 +54,7 @@ export default function ParticipantAuthPage() {
           }}
         />
         onLogin={(data) => loginParticipant({ projectToken, ...data }).then(handleSuccess)}
-        onSignup={(data) => signupParticipant({ projectToken, ...data })}
         onForgot={forgotPassword}
-        signupFields={[
-          { name: "full_name", label: t("auth.fullName"), type: "text", required: true, placeholder: "e.g. John Doe" },
-          { name: "birth_date", label: t("auth.birthDate"), type: "date", required: true, gridSpan: true },
-          { name: "sex", label: t("auth.sex"), type: "select", gridSpan: true, required: true, 
-            options: [{value: "not_selected", label: "-- Choose --"}, {value: "female", label: t("auth.female")}, {value: "male", label: t("auth.male")}] 
-          },
-          { name: "phone", label: t("auth.phone"), type: "text", required: false, placeholder: "e.g. +420 123 456 789" }
-        ]}
-        initialData={{ sex: "not_selected" }}
       />
     </div>
   );

@@ -20,14 +20,13 @@ vi.mock('../utils/logger.js', () => ({
 }));
 
 vi.mock('../utils/emailService.js', () => ({
-  sendParticipantCredentials: vi.fn().mockResolvedValue(true),
   sendPasswordResetEmail: vi.fn().mockResolvedValue(true),
 }));
 
-const { executeQuery, executeTransaction } = await import('../db/queryHelper.js');
+const { executeQuery } = await import('../db/queryHelper.js');
 const bcrypt = (await import('bcrypt')).default;
-const { sendParticipantCredentials, sendPasswordResetEmail } = await import('../utils/emailService.js');
-const { adminLogin, setupAdminProfile, participantSignup, forgotPassword, adminForgotPassword } =
+const { sendPasswordResetEmail } = await import('../utils/emailService.js');
+const { adminLogin, setupAdminProfile, forgotPassword, adminForgotPassword } =
   await import('./authController.js');
 const { verifyAdminToken } = await import('../utils/jwt.js');
 
@@ -184,10 +183,7 @@ describe('email links', () => {
   beforeEach(() => {
     process.env.APP_BASE_URL = 'https://app.example.org/';
     executeQuery.mockReset();
-    executeTransaction.mockReset();
-    sendParticipantCredentials.mockClear();
     sendPasswordResetEmail.mockClear();
-    bcrypt.hash.mockResolvedValue('hash');
   });
   afterEach(() => {
     if (originalBaseUrl === undefined) delete process.env.APP_BASE_URL;
@@ -224,38 +220,9 @@ describe('email links', () => {
     expect(link).toMatch(/^https:\/\/app\.example\.org\/#\/admin\/reset-password\/[0-9a-f]{64}$/);
   });
 
-  it('sign-up link uses APP_BASE_URL, ignoring a forged Referer', async () => {
-    executeQuery
-      .mockResolvedValueOnce([{ id: 3, project_id: 1, protocol_id: 2 }]) // project sign-up link
-      .mockResolvedValueOnce([]); // no account with this email yet
-    const conn = {
-      query: vi.fn(async (sql) => {
-        if (/FROM participants WHERE external_id/.test(sql)) return [[]];
-        if (/INSERT INTO participants/.test(sql)) return [{ insertId: 9 }];
-        if (/FROM project_protocols/.test(sql)) return [[{ id: 3 }]];
-        if (/FROM participant_protocols WHERE access_token/.test(sql)) return [[]];
-        if (/INSERT INTO participant_protocols/.test(sql)) return [{ insertId: 4 }];
-        return [{}];
-      }),
-    };
-    executeTransaction.mockImplementationOnce(async (callback) => callback(conn));
-    const req = {
-      headers: FORGED,
-      body: { projectToken: 'pt', full_name: 'P', birth_date: null, sex: 'F', email: 'new@test.com', contact_phone: '' },
-    };
-    const res = makeRes();
-
-    await participantSignup(req, res);
-
-    const { token } = res.json.mock.calls[0][0];
-    const link = sendParticipantCredentials.mock.calls[0][3];
-    expect(link).toBe(`https://app.example.org/#/participant/${token}`);
-  });
-
   it.each([
     ['participant forgot-password', forgotPassword, { email: 'p@test.com' }],
     ['admin forgot-password', adminForgotPassword, { email: 'admin@test.com' }],
-    ['participant sign-up', participantSignup, { projectToken: 'pt', email: 'new@test.com' }],
   ])('%s refuses with 500, before any lookup, when APP_BASE_URL is not set', async (_label, handler, body) => {
     delete process.env.APP_BASE_URL;
     const res = makeRes();
@@ -265,6 +232,5 @@ describe('email links', () => {
     expect(res.status).toHaveBeenCalledWith(500);
     expect(executeQuery).not.toHaveBeenCalled();
     expect(sendPasswordResetEmail).not.toHaveBeenCalled();
-    expect(sendParticipantCredentials).not.toHaveBeenCalled();
   });
 });

@@ -80,11 +80,11 @@ touched.
 
 ### The unique link
 
-`unique_link` is built the same way `authController.js`'s participant
-signup flow already builds it — `${referer-or-origin}#/participant/{token}`
-— using the request's own `Referer`/`Origin` header rather than a
-backend-configured base URL, since the frontend's actual base path/port
-isn't otherwise known to the backend. **This means the endpoint must be
+`unique_link` is built as `${referer-or-origin}#/participant/{token}` —
+from the request's own `Referer`/`Origin` header rather than `APP_BASE_URL`.
+That is acceptable here only because the links go back to the admin who sent
+the request and are never emailed (email links must use `APP_BASE_URL`, see
+`backend/src/utils/appBaseUrl.js`). **This means the endpoint must be
 called from (or with a `Referer`/`Origin` matching) the admin frontend's own
 origin** — a bare `curl` from a different host will produce a link with the
 wrong (or no) domain. `{token}` is `participant_protocols.access_token`, a
@@ -140,7 +140,6 @@ first occurrence of a given ID is processed.
 | CSV input parsing | `backend/src/utils/csvParser.js` → `parseExternalIdsCsv` |
 | CSV output serialization | `backend/src/utils/csvBuilder.js` → `buildCsv` (shared with other CSV exports) |
 | Token generation + assignment insert | `backend/src/utils/assignmentHelper.js` → `assignProtocolToParticipant` |
-| Same link-building approach for a different flow | `backend/src/controllers/authController.js` → `participantSignup` |
 | Tests | `backend/src/utils/csvParser.test.js`, `backend/src/controllers/participantController.test.js` |
 | Existing single-participant equivalent | `backend/src/controllers/participantController.js` → `createParticipant` |
 | Existing CSV-shaped bulk operation (design precedent) | `backend/src/controllers/participantProtocolController.js` → `importContactEvents` |

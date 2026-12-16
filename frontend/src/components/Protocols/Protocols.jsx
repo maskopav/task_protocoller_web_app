@@ -5,7 +5,6 @@ import ProtocolLanguageSelector from "../ProtocolLanguageSelector/ProtocolLangua
 import { useProtocolActions } from "../../hooks/useProtocolActions";
 import { useParams } from "react-router-dom";
 import { getProtocolsByProjectId } from "../../api/protocols";
-import EnrollmentModal from "./EnrollmentModal";
 import "./Protocols.css";
 import { formatUtcDbDate } from "../../utils/dateTime";
 
@@ -18,7 +17,6 @@ export default function Protocols({ onSelectProtocol }) {
   const [protocolName, setProtocolName] = useState("");
   const [protocolDescription, setProtocolDescription] = useState("");
   const [protocolLanguage, setProtocolLanguage] = useState("en");
-  const [selectedEnrollment, setSelectedEnrollment] = useState(null);
   // Protocols from other projects (e.g. to duplicate into this one); null = hidden
   const [otherProtocols, setOtherProtocols] = useState(null);
 
@@ -138,16 +136,6 @@ export default function Protocols({ onSelectProtocol }) {
                     >
                       {t("protocolDashboard.buttons.duplicate")}
                     </button>
-                    {allowEdit && (
-                      <button
-                        className="btn-share"
-                        onClick={() => setSelectedEnrollment(p)}
-                        disabled={isReadOnly}
-                        title={t("protocolDashboard.buttons.share")}
-                      >
-                        🔀
-                      </button>
-                    )}
                   </td>
                 </tr>
               ))
@@ -236,14 +224,6 @@ export default function Protocols({ onSelectProtocol }) {
         allowEdit={true}
         isHistory={false}
       />
-
-      {/* Render the modal if a protocol is selected */}
-      {selectedEnrollment && (
-        <EnrollmentModal 
-          protocol={selectedEnrollment} 
-          onClose={() => setSelectedEnrollment(null)} 
-        />
-      )}
 
       <ProtocolTableSection
         list={archivedProtocols}

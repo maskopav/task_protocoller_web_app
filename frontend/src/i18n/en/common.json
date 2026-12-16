@@ -279,7 +279,7 @@
       "tabLogin": "Login",
       "processing": "Processing...",
       "welcomeTitle": "Welcome to the TaskProtocoller", 
-      "welcomeSubtitle": "Please sign up or log in to participate. <br/><strong>Registered users:</strong> use your sent unique link or credentials. <br/><strong>New users:</strong> your access details will be emailed after registration.",
+      "welcomeSubtitle": "Please log in to participate, or open the personal link you received by email.",
       "forgotPasswordLink": "Forgot password?",
       "resetEmailSent": "Reset link was sent to your email.",
       "forgotPasswordInstruction": "Reset link will be sent to your email.",

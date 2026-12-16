@@ -1,5 +1,5 @@
 import express from "express";
-import { participantSignup,
+import {
     participantLogin,
     forgotPassword,
     resetPassword,
@@ -13,7 +13,9 @@ import { requireAuth } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
-router.post("/signup", authLimiter, participantSignup);
+// No public sign-up: participants are created only by admins (participant
+// dashboard, bulk import). Self sign-up via the protocol "enrollment" link
+// was removed in 2026-12; POST /auth/signup now gets a plain 404.
 router.post("/login", loginLimiter, participantLogin);
 router.post("/forgot-password", authLimiter, forgotPassword);
 router.post("/reset-password", authLimiter, resetPassword);

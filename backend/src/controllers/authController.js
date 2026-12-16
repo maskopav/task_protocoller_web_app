@@ -3,7 +3,7 @@ import bcrypt from "bcrypt";
 import crypto from "crypto";
 import { executeQuery, executeTransaction } from "../db/queryHelper.js";
 import { assignProtocolToParticipant } from "../utils/assignmentHelper.js";
-import { sendParticipantCredentials, sendPasswordResetEmail } from "../utils/emailService.js";
+import { sendPasswordResetEmail } from "../utils/emailService.js";
 import { logToFile } from "../utils/logger.js";
 import { signAdminToken } from "../utils/jwt.js";
 import { getAppBaseUrl } from "../utils/appBaseUrl.js";
@@ -17,81 +17,6 @@ async function findParticipantByEmail(email) {
   );
   return rows[0];
 }
-
-// POST /api/auth/signup
-export const participantSignup = async (req, res) => {
-  const { projectToken, full_name, birth_date, sex, email, contact_phone } = req.body;
-
-  const appBaseUrl = getAppBaseUrl();
-  if (!appBaseUrl) return res.status(500).json({ error: "Signup failed." });
-
-  try {
-    // 1. Resolve Project Protocol
-    const ppRows = await executeQuery(
-      `SELECT id, project_id, protocol_id FROM project_protocols WHERE access_token = ?`,
-      [projectToken]
-    );
-
-    if (ppRows.length === 0) return res.status(404).json({ error: "Invalid Project Link" });
-    const { id: projectProtocolId, project_id, protocol_id } = ppRows[0];
-
-    // 2. Check duplicate (PREVENT EXISTING EMAIL)
-    const existingUser = await findParticipantByEmail(email);
-    if (existingUser) {
-      return res.status(409).json({ error: "Account with this email already exists. Please log in." });
-    }
-
-    // 3. Create New Participant & Assign
-    await executeTransaction(async (conn) => {
-      // Generate password
-      const rawPassword = crypto.randomBytes(4).toString("hex");
-      const hash = await bcrypt.hash(rawPassword, SALT_ROUNDS);
-
-      // Create unique externalId
-      let externalId;
-      let isUnique = false;
-      
-      while (!isUnique) {
-        externalId = `S-${crypto.randomBytes(3).toString("hex").toUpperCase()}`;
-        
-        // Check if this specific ID already exists
-        const [existingId] = await conn.query(
-          `SELECT id FROM participants WHERE external_id = ?`, 
-          [externalId]
-        );
-        
-        if (existingId.length === 0) isUnique = true;
-      }
-
-      const [resIns] = await conn.query(
-        `INSERT INTO participants (external_id, full_name, birth_date, sex, contact_email, contact_phone, login_email, login_password_hash, creation_source, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP())`,
-        [externalId, full_name, birth_date, sex, email, contact_phone, email, hash, 'signup']
-      );
-      
-      const participantId = resIns.insertId;
-
-      // Assign Protocol
-      const assignment = await assignProtocolToParticipant(conn, participantId, project_id, protocol_id);
-      
-      // Activate
-      await conn.query(`UPDATE participant_protocols SET is_active=1, start_date = UTC_TIMESTAMP() WHERE id=?`, [assignment.participant_protocol_id]);
-
-      // Send Email (link from APP_BASE_URL, never request headers -- see utils/appBaseUrl.js)
-      const link = `${appBaseUrl}/#/participant/${assignment.unique_token}`;
-      await sendParticipantCredentials(email, full_name, rawPassword, link);
-
-      return assignment.unique_token;
-    }).then((token) => {
-      res.json({ success: true, token });
-    });
-
-  } catch (err) {
-    console.error("Signup error:", err);
-    logToFile("ERROR", "Participant signup failed", { email, error: err.message, stack: err.stack });
-    res.status(500).json({ error: "Signup failed." });
-  }
-};
 
 // POST /api/auth/login
 export const participantLogin = async (req, res) => {
