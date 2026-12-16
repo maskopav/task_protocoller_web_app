@@ -106,6 +106,9 @@ Paths are under `app/src/main/kotlin/org/example/app/`.
 
 ## 5. Test cases for the app
 
+A full end-to-end plan with test data and steps is in
+[`03_desktop_e2e_test_plan.md`](03_desktop_e2e_test_plan.md). The short list:
+
 | # | Setup | Action | Expected |
 |---|---|---|---|
 | 1 | Required `handedness`, `RADIO` | Press Continue with nothing chosen | "Required" error, no session is created |
