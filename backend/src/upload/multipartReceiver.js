@@ -10,7 +10,6 @@ import crypto from "crypto";
 import fs from "fs";
 import fsp from "fs/promises";
 import path from "path";
-import { once } from "events";
 import { Transform } from "stream";
 import { pipeline } from "stream/promises";
 
@@ -123,8 +122,12 @@ async function receiveMultipart(req, { store, maxBytes, formats, required, fileP
       req.resume();
       try {
         if (out && !out.closed) {
+          // Not events.once(): it rejects when "error" comes before "close", which is
+          // what destroying a stream with writes still queued does, and the temp file
+          // would then never be removed.
+          const closed = new Promise((r) => { out.once("close", r); });
           out.destroy();
-          await once(out, "close");
+          await closed;
         }
         if (tempPath) await store.discardTemp(tempPath);
       } catch {

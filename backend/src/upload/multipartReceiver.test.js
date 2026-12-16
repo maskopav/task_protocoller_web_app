@@ -43,4 +43,17 @@ describe("receiver: server-side filesystem failures", () => {
     const res = await request(app).post("/upload").field("installationId", "bad id!").attach("zip", Buffer.from("PK"), "x.zip");
     expect(res.status).toBe(400);
   });
+
+  // Large enough that writes are still queued when the request is rejected: destroying
+  // the file stream then emits "error" before "close".
+  it.each(["extra", "zip"])("a second file part (%s) after a large zip leaves no tmp file", async (name) => {
+    const big = express();
+    big.use("/upload", createUploadRouter({ store: new LocalFileStore(dataPath), queue: { enqueue() {} }, maxBytes: 16 << 20 }));
+    const file = Buffer.alloc(5 << 20);
+    const res = await request(big).post("/upload")
+      .field("installationId", "dev-1").field("sessionId", "a".repeat(32)).field("zipSha256", "0".repeat(64))
+      .attach("zip", file, "x.zip").attach(name, file, "y.zip");
+    expect(res.status).toBe(400);
+    expect(fs.readdirSync(path.join(dataPath, "tmp"))).toEqual([]);
+  });
 });
