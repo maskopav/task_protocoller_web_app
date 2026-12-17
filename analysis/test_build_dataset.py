@@ -147,7 +147,8 @@ SMELL = {"completed": True, "correctCount": 2, "scoredCount": 2, "answers": {
     "2": {"scent": "no_scent", "correctScent": "no_scent", "correct": True}}}
 
 
-def write_export(path, session, completed, sdmt_correct, questionnaires=("rbdsq",), smell=False, fb_ease="4"):
+def write_export(path, session, completed, sdmt_correct, questionnaires=("rbdsq",), smell=False, fb_ease="4",
+                 id_column="external_id", external_id="12345678"):  # id_column: participant_name before 2026-12-17
     """A minimal export zip with one session."""
     results = [{
         "session_id": session, "task_category": "sdmt", "protocol_task_id": "1", "repeat_index": "1",
@@ -165,7 +166,7 @@ def write_export(path, session, completed, sdmt_correct, questionnaires=("rbdsq"
     tables = {
         "sessions_summary.csv": [{
             "session_id": session, "project_name": "p", "protocol_name": "01_cz_pilot", "protocol_version": "3",
-            "participant_name": "12345678", "session_started_at": "2026-11-29 18:48:55",
+            id_column: external_id, "session_started_at": "2026-11-29 18:48:55",
             "last_activity_at": "2026-11-29 19:09:33", "completed": completed, "mic_check_result": "passed",
             "volume_check_result": "passed",
             "identifiers": json.dumps({"first_name": "Secret", "birth_year": "1966", "gender": "female"})}],
@@ -200,11 +201,13 @@ class EndToEndTest(unittest.TestCase):
             tmp = Path(tmp)
             write_export(tmp / "session_data_export_2026-11-01_10-00-00Z.zip", "700", "no", 10)
             write_export(tmp / "session_data_export_2026-11-02_10-00-00Z.zip", "700", "yes", 36)
-            write_export(tmp / "session_data_export_2026-11-02_10-00-00Z_other.zip", "701", "yes", 30)
+            write_export(tmp / "session_data_export_2026-11-02_10-00-00Z_other.zip", "701", "yes", 30,
+                         id_column="participant_name", external_id="87654321")  # older export format
 
             wide, answers, recordings, zips, _ = bd.build(tmp, merges=[])
             self.assertEqual(len(zips), 3)
             self.assertEqual(list(wide["session_id"]), [700, 701])
+            self.assertEqual(list(wide["participant_code"]), ["12345678", "87654321"])
             row = wide.iloc[0]
             self.assertEqual(row["completed"], 1)
             self.assertEqual(row["sdmt_correct"], 36)

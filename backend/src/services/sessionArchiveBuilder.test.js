@@ -4,7 +4,7 @@ vi.mock("../utils/logger.js", () => ({ logToFile: vi.fn(), SYSTEM_LOG_PATH: "/no
 
 import {
   buildQuestionnaireAnswersCsv, buildTaskResultsCsv, buildSessionLogText, earliestSessionStartIso,
-  buildSessionProgressCsv,
+  buildSessionProgressCsv, buildSessionsCsv,
 } from "./sessionArchiveBuilder.js";
 import { localDateTimeString } from "../utils/dateFormatter.js";
 
@@ -130,6 +130,22 @@ describe("buildSessionProgressCsv", () => {
   it("skips sessions without any progress", () => {
     const data = parseCsv(buildSessionProgressCsv([{ session_id: 7, progress: null }])).slice(1);
     expect(data).toHaveLength(0);
+  });
+});
+
+describe("buildSessionsCsv", () => {
+  it("writes the External ID, and leaves it empty instead of falling back to the participant's name", () => {
+    const base = { project_name: "p", protocol_name: "cz", protocol_version: 1, session_date: null, last_activity_at: null };
+    const sessions = [
+      { ...base, session_id: 7, external_id: "12345678", participant_name: "12345678" },
+      { ...base, session_id: 8, external_id: null, full_name: "Jana", participant_name: "Jana, 1960-01-01, F" },
+    ];
+    const [header, ...data] = parseCsv(buildSessionsCsv(sessions));
+
+    expect(header[4]).toBe("external_id");
+    expect(header).not.toContain("participant_name");
+    expect(data.map((r) => [r[0], r[4]])).toEqual([["7", "12345678"], ["8", ""]]);
+    expect(data[1].join()).not.toContain("Jana");
   });
 });
 

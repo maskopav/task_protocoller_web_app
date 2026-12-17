@@ -30,15 +30,19 @@ export function sessionArchiveFilename() {
 // local time (utcDbToLocal) -- these files are read by people, like the
 // admin UI. The zip's own filename and the recording filenames stay UTC
 // (their "Z" suffix), and so do ISO "...Z" timestamps inside payload JSON.
-function buildSessionsCsv(sessions) {
+//
+// external_id is the participant's External ID (as in the Fieldwork table),
+// empty when the participant has none -- unlike the admin UI's
+// participant_name, it never falls back to name / birth date / sex.
+export function buildSessionsCsv(sessions) {
   const headers = [
     "session_id", "project_name", "protocol_name", "protocol_version",
-    "participant_name", "session_started_at", "last_activity_at",
+    "external_id", "session_started_at", "last_activity_at",
     "completed", "mic_check_result", "volume_check_result", "identifiers",
   ];
   const rows = sessions.map((s) => [
     s.session_id, s.project_name, s.protocol_name, s.protocol_version,
-    s.participant_name, utcDbToLocal(s.session_date), utcDbToLocal(s.last_activity_at),
+    s.external_id ?? "", utcDbToLocal(s.session_date), utcDbToLocal(s.last_activity_at),
     s.completed ? "yes" : "no", s.mic_check_result, s.volume_check_result,
     jsonCellValue(s.identifiers),
   ]);

@@ -35,6 +35,19 @@ MERGES = [
     {"session": "661", "from": "646", "take": ("questionnaires", "smell"),
      "why": "S646 was done on a computer (not allowed) and repeated on a phone as S661 with "
             "01_cz_noquestionnaires, which leaves out the questionnaires and the smell test"},
+    {"session": "676", "from": "658", "take": ("questionnaires", "smell"),
+     "why": "S658 was done on a computer (not allowed; opened on an iPhone, but every task was done on "
+            "Windows) and repeated on a phone as S676 with 01_cz_noquestionnaires"},
+    {"session": "677", "from": "633", "take": ("questionnaires", "smell"),
+     "why": "S633 was done on a computer (not allowed) and repeated on a phone as S677 with "
+            "01_cz_noquestionnaires"},
+    {"session": "678", "from": "659", "take": ("questionnaires", "smell"),
+     "why": "S659 was done on a computer (not allowed) and repeated on a phone as S678 with "
+            "01_cz_noquestionnaires"},
+    {"session": "679", "from": "655", "take": ("questionnaires", "smell"),
+     "why": "S655 was done on a computer (not allowed) and repeated on a phone as S679 with "
+            "01_cz_noquestionnaires (S679 only opened on 2026-12-09, no tasks yet in the "
+            "2026-12-15 export)"},
 ]
 
 

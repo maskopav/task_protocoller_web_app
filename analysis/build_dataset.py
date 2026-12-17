@@ -129,7 +129,7 @@ QUESTION_COLUMNS = {
 # Column descriptions for the "columns" sheet; first matching pattern wins.
 COLUMN_HELP = [
     ("setting", "remote (this app) / lab - for stacking with the laboratory data"),
-    ("participant_code", "participant code (participant_name in the app) - key to match the lab data"),
+    ("participant_code", "participant code (External ID in the app) - key to match the lab data"),
     ("session_id", "session id in the app"),
     ("project", "project name"),
     ("protocol", "protocol name and version"),
@@ -265,6 +265,8 @@ def load_exports(data_dir: Path):
                 if name in names:
                     with z.open(name) as f:
                         df = pd.read_csv(f, dtype=str, keep_default_na=False, encoding="utf-8-sig")
+                    if key == "sessions":  # exports before 2026-12-17 call external_id participant_name
+                        df = df.rename(columns={"participant_name": "external_id"})
                     df["export"] = zp.name
                     parts[key].append(df)
             for name in names:
@@ -323,7 +325,7 @@ def session_info(s):
     birth = to_int(ident.get("birth_year"))
     return {
         "setting": SETTING,
-        "participant_code": s["participant_name"],
+        "participant_code": s["external_id"],
         "session_id": int(s["session_id"]),
         "project": s["project_name"],
         "protocol": f'{s["protocol_name"]} v{s["protocol_version"]}',
@@ -583,7 +585,7 @@ def build(data_dir: Path, merges=session_merges.MERGES):
     wide = pd.concat(parts, axis=1).convert_dtypes()
     wide = wide[others_next_to_base(list(wide.columns))]
 
-    code = {s["session_id"]: s["participant_name"] for s in sessions}
+    code = {s["session_id"]: s["external_id"] for s in sessions}
     lead = lambda df: df.assign(setting=SETTING, participant_code=df["session_id"].map(code))  # noqa: E731
 
     long_answers = lead(tables["answers"])[
